@@ -8,6 +8,8 @@ public interface UserService {
 
     LoginResponse login(LoginRequest request);
 
+    LoginResponse refresh(String refreshToken);
+
     UserProfileResponse getMyProfile(String email);
 
     UserProfileResponse updateMyProfile(String email, UserProfileUpdateRequest request);
