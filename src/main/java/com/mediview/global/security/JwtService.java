@@ -1,88 +1,118 @@
 package com.mediview.global.security;
 
+import com.mediview.domain.enums.UserRole;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import javax.crypto.SecretKey;
-import java.util.Base64;
 import java.util.Date;
-import java.util.function.Function;
 
+/**
+ * JWT 발급/검증 서비스.
+ *
+ * 보안 원칙
+ * - 시크릿은 소스코드에 두지 않는다. {@code jwt.secret} (환경변수/Vault) 로만 주입한다.
+ *   값이 없거나 32바이트 미만이면 애플리케이션을 기동하지 않는다(fail-fast).
+ * - Access 토큰은 짧게(기본 30분), Refresh 토큰은 별도로 발급한다.
+ * - 토큰에 userId/role/type 클레임을 담아 매 요청마다 DB를 조회하지 않는다.
+ */
 @Service
 @Slf4j
 public class JwtService {
 
-    // 3개월
-    @Value("${jwt.expiration.time:7884000000}")
-    private long expirationTime;
+    private static final String CLAIM_USER_ID = "uid";
+    private static final String CLAIM_ROLE = "role";
+    private static final String CLAIM_TYPE = "typ";
+    private static final String TYPE_ACCESS = "access";
+    private static final String TYPE_REFRESH = "refresh";
 
-    @Value("${jwt.secret:rh/NtQ3vV+DzsGxT7o+7mfK3C6s2cQjZBgkawwr/sHo=}")
+    // 기본 30분
+    @Value("${jwt.access.expiration:1800000}")
+    private long accessExpirationMs;
+
+    // 기본 14일
+    @Value("${jwt.refresh.expiration:1209600000}")
+    private long refreshExpirationMs;
+
+    // 기본값 없음: 반드시 외부에서 주입되어야 한다.
+    @Value("${jwt.secret:}")
     private String jwtSecretBase64;
 
-    // HmacSHA256 서명을 만들기 위한 SecretKey 객체
     private SecretKey secretKey;
 
-    // 빈 초기화 시 SecretKey 생성
     @PostConstruct
     public void init() {
-
-        // 1) Base64 Decode -> 2) 길이 검증 포함한 키 생성
-        byte[] keyBytes = Decoders.BASE64.decode(jwtSecretBase64);
-        this.secretKey = Keys.hmacShaKeyFor(keyBytes);
-
-        // 선택 : HS256 기준 32Byte(=256bit) 미만이면 명확한 에러 추가
-        if (secretKey.getEncoded().length < 32) {
-            throw new SecurityException("JWT secret too short: need >= 32 bytes for HS256");
+        if (!StringUtils.hasText(jwtSecretBase64)) {
+            throw new IllegalStateException(
+                    "jwt.secret 이(가) 설정되지 않았습니다. 환경변수 JWT_SECRET 또는 secret.properties 로 256bit 이상의 Base64 키를 주입하세요.");
         }
+        byte[] keyBytes = Decoders.BASE64.decode(jwtSecretBase64);
+        if (keyBytes.length < 32) {
+            throw new IllegalStateException("JWT secret too short: HS256 에는 32바이트(256bit) 이상이 필요합니다.");
+        }
+        this.secretKey = Keys.hmacShaKeyFor(keyBytes);
     }
 
-    /*
-     주어진 이메일(또는 사용자 식별자)로 JWT를 생성하여 반환
-     토큰에는 subject, issuedAt, expiration을 설정하고, SecretKey로 서명함
-     */
-    public String generateToken(String email) {
-        return Jwts.builder()
+    public String generateAccessToken(Long userId, String email, UserRole role) {
+        return buildToken(userId, email, role, TYPE_ACCESS, accessExpirationMs);
+    }
+
+    public String generateRefreshToken(Long userId, String email) {
+        return buildToken(userId, email, null, TYPE_REFRESH, refreshExpirationMs);
+    }
+
+    private String buildToken(Long userId, String email, UserRole role, String type, long ttlMs) {
+        long now = System.currentTimeMillis();
+        var builder = Jwts.builder()
                 .subject(email)
-                .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + expirationTime))
-                .signWith(secretKey, Jwts.SIG.HS256)
-                .compact();
+                .claim(CLAIM_USER_ID, userId)
+                .claim(CLAIM_TYPE, type)
+                .issuedAt(new Date(now))
+                .expiration(new Date(now + ttlMs));
+        if (role != null) {
+            builder.claim(CLAIM_ROLE, role.name());
+        }
+        return builder.signWith(secretKey, Jwts.SIG.HS256).compact();
     }
 
-    // 토큰에서 이메일을 추출해서 반환
-    public String getUsernameFromToken(String token) {
-        return extractClaims(token, Claims::getSubject);
+    /**
+     * 서명/만료를 검증하고 Claims 를 반환한다. 유효하지 않으면 {@link JwtException} 을 던진다.
+     */
+    public Claims parseClaims(String token) {
+        return Jwts.parser()
+                .verifyWith(secretKey)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
     }
 
-    // 토큰을 파싱하여 Claims를 추출한 뒤, 호출자가 전달한 함수(claimsTFunction)를 적용해 결과를 반환
-    // 예: Claims::getSubject, Claims::getExpiration 등을 사용할 수 있음
-    private <T> T extractClaims(String token, Function<Claims, T> claimsTFunction) {
-        return claimsTFunction.apply(
-                Jwts.parser()
-                        .verifyWith(secretKey)
-                        .build()
-                        .parseSignedClaims(token)
-                        .getPayload()
-        );
+    public boolean isAccessToken(Claims claims) {
+        return TYPE_ACCESS.equals(claims.get(CLAIM_TYPE, String.class));
     }
 
-    // 토큰이 주어진 UserDetails의 사용자와 일치하고 만료되지 않았는지 검사
-    public boolean isValidToken(String token, UserDetails ud) {
-        final String username = getUsernameFromToken(token);
-        return (ud.getUsername().equals(username));
+    public boolean isRefreshToken(Claims claims) {
+        return TYPE_REFRESH.equals(claims.get(CLAIM_TYPE, String.class));
     }
 
-    // 토큰 만료 여부 검사 (만료일이 현재보다 이전이면 만료로 판단)
-    private boolean isTokenExpired(String token) {
-        return extractClaims(token, Claims::getExpiration).before(new Date());
+    public String getEmail(Claims claims) {
+        return claims.getSubject();
     }
 
+    public Long getUserId(Claims claims) {
+        Object uid = claims.get(CLAIM_USER_ID);
+        return uid == null ? null : Long.valueOf(uid.toString());
+    }
+
+    public UserRole getRole(Claims claims) {
+        String role = claims.get(CLAIM_ROLE, String.class);
+        return role == null ? null : UserRole.valueOf(role);
+    }
 }

@@ -3,6 +3,7 @@ package com.mediview.domain.appointment.controller;
 import com.mediview.domain.appointment.dto.AppointmentCreateRequest;
 import com.mediview.domain.appointment.dto.AppointmentResponse;
 import com.mediview.domain.appointment.service.AppointmentService;
+import com.mediview.domain.auditlog.Audited;
 import com.mediview.domain.enums.AppointmentStatus;
 import com.mediview.domain.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -59,6 +60,7 @@ public class AppointmentController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Get appointment detail")
+    @Audited(action = "READ_APPOINTMENT", targetType = "Appointment")
     public ResponseEntity<ApiResponse<AppointmentResponse>> get(@PathVariable Long id) {
         AppointmentResponse result = appointmentService.getAppointment(id);
         return ResponseEntity.ok(

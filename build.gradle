@@ -63,8 +63,13 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
+    // 테스트용 임베디드 DB (운영은 MariaDB)
+    testRuntimeOnly 'com.h2database:h2'
+
 }
 
 tasks.named('test') {
     useJUnitPlatform()
+    // 민감 컬럼 암호화 컨버터(CryptoStringConverter)가 테스트에서 요구하는 키를 주입한다.
+    systemProperty 'app.encryption.key', 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE='
 }

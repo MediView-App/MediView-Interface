@@ -3,6 +3,7 @@ package com.mediview.domain.user.controller;
 import com.mediview.domain.response.ApiResponse;
 import com.mediview.domain.user.dto.LoginRequest;
 import com.mediview.domain.user.dto.LoginResponse;
+import com.mediview.domain.user.dto.RefreshRequest;
 import com.mediview.domain.user.dto.SignupRequest;
 import com.mediview.domain.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -42,6 +43,19 @@ public class AuthController {
                 ApiResponse.<LoginResponse>builder()
                         .statusCode(HttpStatus.OK.value())
                         .message("Login successful")
+                        .data(result)
+                        .build()
+        );
+    }
+
+    @PostMapping("/refresh")
+    @Operation(summary = "Refresh access token")
+    public ResponseEntity<ApiResponse<LoginResponse>> refresh(@Valid @RequestBody RefreshRequest request) {
+        LoginResponse result = userService.refresh(request.getRefreshToken());
+        return ResponseEntity.ok(
+                ApiResponse.<LoginResponse>builder()
+                        .statusCode(HttpStatus.OK.value())
+                        .message("Token refreshed")
                         .data(result)
                         .build()
         );

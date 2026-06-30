@@ -1,7 +1,8 @@
 package com.mediview.domain.consultation.websocket;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import com.mediview.domain.consultation.repository.ConsultSessionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -30,12 +31,22 @@ import java.util.concurrent.CopyOnWriteArraySet;
 public class WebRtcSignalingHandler extends TextWebSocketHandler {
 
     private final ObjectMapper objectMapper;
+    private final ConsultSessionRepository sessionRepository;
 
     private final Map<String, Set<WebSocketSession>> rooms = new ConcurrentHashMap<>();
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
         String roomId = extractRoomId(session);
+        Long userId = currentUserId(session);
+
+        // 해당 WebRTC 방(상담 세션)의 참여자만 시그널링을 허용한다.
+        if (userId == null || !sessionRepository.isParticipantByRoom(roomId, userId)) {
+            log.warn("WebRTC access denied: room={}, userId={}", roomId, userId);
+            session.close(CloseStatus.POLICY_VIOLATION.withReason("Not a participant of this room"));
+            return;
+        }
+
         Set<WebSocketSession> room = rooms.computeIfAbsent(roomId, k -> new CopyOnWriteArraySet<>());
         room.add(session);
         log.info("WebRTC peer joined room={}, peers={}", roomId, room.size());
@@ -115,5 +126,10 @@ public class WebRtcSignalingHandler extends TextWebSocketHandler {
         if (uri == null) return "unknown";
         String path = uri.getPath();
         return path.substring(path.lastIndexOf('/') + 1);
+    }
+
+    private Long currentUserId(WebSocketSession session) {
+        Object uid = session.getAttributes().get(JwtHandshakeInterceptor.ATTR_USER_ID);
+        return uid instanceof Long ? (Long) uid : null;
     }
 }
