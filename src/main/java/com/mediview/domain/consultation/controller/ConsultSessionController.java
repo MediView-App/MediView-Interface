@@ -1,5 +1,6 @@
 package com.mediview.domain.consultation.controller;
 
+import com.mediview.domain.auditlog.Audited;
 import com.mediview.domain.consultation.dto.ConsultSessionCreateRequest;
 import com.mediview.domain.consultation.dto.ConsultSessionResponse;
 import com.mediview.domain.consultation.service.ConsultSessionService;
@@ -38,6 +39,7 @@ public class ConsultSessionController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Get session detail")
+    @Audited(action = "READ_CONSULT_SESSION", targetType = "ConsultSession")
     public ResponseEntity<ApiResponse<ConsultSessionResponse>> get(@PathVariable Long id) {
         ConsultSessionResponse result = consultSessionService.getSession(id);
         return ResponseEntity.ok(
