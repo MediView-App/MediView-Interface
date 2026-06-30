@@ -1,5 +1,6 @@
 package com.mediview.domain.user.controller;
 
+import com.mediview.domain.auditlog.Audited;
 import com.mediview.domain.response.ApiResponse;
 import com.mediview.domain.user.dto.KycRequestDto;
 import com.mediview.domain.user.dto.KycResponse;
@@ -42,6 +43,7 @@ public class KycController {
 
     @PostMapping("/verify")
     @Operation(summary = "Verify identity")
+    @Audited(action = "VERIFY_KYC", targetType = "KycVerification")
     public ResponseEntity<ApiResponse<KycResponse>> verify(
             @AuthenticationPrincipal UserDetails userDetails,
             @Valid @RequestBody KycVerifyDto request) {
