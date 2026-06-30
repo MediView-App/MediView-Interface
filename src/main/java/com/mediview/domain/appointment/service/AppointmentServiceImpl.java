@@ -11,7 +11,9 @@ import com.mediview.domain.organization.entity.Organization;
 import com.mediview.domain.organization.repository.OrganizationRepository;
 import com.mediview.domain.user.entity.User;
 import com.mediview.domain.user.repository.UserRepository;
+import com.mediview.global.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +42,8 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         Integer queueOrder = null;
         if (request.getType() == AppointmentType.QUEUE) {
+            // 같은 의사에 대한 동시 대기예약이 같은 순번을 받지 않도록, 의사 행을 잠가 채번을 직렬화한다.
+            userRepository.findByIdForUpdate(doctor.getId());
             List<Appointment> waiting = appointmentRepository.findByDoctorIdAndStatus(
                     doctor.getId(), AppointmentStatus.WAITING);
             queueOrder = waiting.size() + 1;
@@ -79,6 +83,16 @@ public class AppointmentServiceImpl implements AppointmentService {
     public AppointmentResponse getAppointment(Long id) {
         Appointment appointment = appointmentRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Appointment not found: " + id));
+
+        // IDOR 방지: 예약의 환자/담당의(또는 관리자)만 조회할 수 있다.
+        if (!SecurityUtils.isAdmin()) {
+            Long userId = SecurityUtils.getCurrentUserId();
+            boolean participant = appointment.getPatient().getId().equals(userId)
+                    || appointment.getDoctor().getId().equals(userId);
+            if (!participant) {
+                throw new AccessDeniedException("해당 예약의 참여자가 아닙니다.");
+            }
+        }
         return toResponse(appointment);
     }
 
