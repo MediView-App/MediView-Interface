@@ -1,5 +1,6 @@
 package com.mediview.domain.payment.controller;
 
+import com.mediview.domain.auditlog.Audited;
 import com.mediview.domain.payment.dto.*;
 import com.mediview.domain.payment.service.PaymentService;
 import com.mediview.domain.response.ApiResponse;
@@ -37,6 +38,7 @@ public class PaymentController {
 
     @PostMapping("/payments/confirm")
     @Operation(summary = "Confirm payment")
+    @Audited(action = "CONFIRM_PAYMENT", targetType = "Payment")
     public ResponseEntity<ApiResponse<PaymentResponse>> confirm(
             @Valid @RequestBody PaymentConfirmRequest request) {
         PaymentResponse result = paymentService.confirmPayment(request);
@@ -51,6 +53,7 @@ public class PaymentController {
 
     @PostMapping("/refunds")
     @Operation(summary = "Create refund")
+    @Audited(action = "CREATE_REFUND", targetType = "Payment")
     public ResponseEntity<ApiResponse<RefundResponse>> refund(
             @Valid @RequestBody RefundRequest request) {
         RefundResponse result = paymentService.createRefund(request);
