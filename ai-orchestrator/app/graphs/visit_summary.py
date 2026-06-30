@@ -6,6 +6,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from typing import TypedDict, Optional
 
 from app.nodes.safety_filter import safety_filter
+from app.nodes.pii_redact import make_redact_node
 
 
 class VisitState(TypedDict):
@@ -14,8 +15,13 @@ class VisitState(TypedDict):
     chat_log: Optional[str]
     output_content: str
     precautions: list
+    pii_found: bool
     safety_violations: list
     safety_filtered: bool
+
+
+# 외부 LLM 으로 나가는 의사 노트/상담 로그를 먼저 마스킹한다.
+redact_visit_pii = make_redact_node(["doctor_note", "chat_log"])
 
 
 SIMPLIFY_PROMPT = ChatPromptTemplate.from_messages([
@@ -51,10 +57,12 @@ def build_visit_summary_graph():
     """Build the visit summary LangGraph."""
     graph = StateGraph(VisitState)
 
+    graph.add_node("pii_redact", redact_visit_pii)
     graph.add_node("simplify", simplify_for_patient)
     graph.add_node("safety_filter", safety_filter)
 
-    graph.set_entry_point("simplify")
+    graph.set_entry_point("pii_redact")
+    graph.add_edge("pii_redact", "simplify")
     graph.add_edge("simplify", "safety_filter")
     graph.add_edge("safety_filter", END)
 
