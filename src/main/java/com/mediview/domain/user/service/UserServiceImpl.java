@@ -8,7 +8,9 @@ import com.mediview.domain.user.entity.UserProfile;
 import com.mediview.domain.user.repository.UserProfileRepository;
 import com.mediview.domain.user.repository.UserRepository;
 import com.mediview.global.security.JwtService;
+import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,28 +46,48 @@ public class UserServiceImpl implements UserService {
                 .build();
         userProfileRepository.save(profile);
 
-        String token = jwtService.generateToken(user.getEmail());
-
-        return LoginResponse.builder()
-                .token(token)
-                .email(user.getEmail())
-                .role(user.getRole())
-                .build();
+        return issueTokens(user);
     }
 
     @Override
     public LoginResponse login(LoginRequest request) {
+        // 사용자 미존재와 비밀번호 불일치를 동일한 메시지로 처리해 계정 존재 여부 노출(account enumeration)을 막는다.
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new NotFoundException("User not found: " + request.getEmail()));
+                .orElseThrow(() -> new BadRequestException("이메일 또는 비밀번호가 올바르지 않습니다."));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            throw new BadRequestException("Invalid password");
+            throw new BadRequestException("이메일 또는 비밀번호가 올바르지 않습니다.");
         }
 
-        String token = jwtService.generateToken(user.getEmail());
+        return issueTokens(user);
+    }
+
+    @Override
+    public LoginResponse refresh(String refreshToken) {
+        final Claims claims;
+        try {
+            claims = jwtService.parseClaims(refreshToken);
+        } catch (Exception e) {
+            throw new AccessDeniedException("유효하지 않은 refresh 토큰입니다.");
+        }
+        if (!jwtService.isRefreshToken(claims)) {
+            throw new AccessDeniedException("refresh 토큰이 아닙니다.");
+        }
+
+        // 재발급 시점의 최신 권한을 반영하기 위해 DB 에서 사용자를 다시 조회한다.
+        User user = userRepository.findByEmail(jwtService.getEmail(claims))
+                .orElseThrow(() -> new AccessDeniedException("사용자를 찾을 수 없습니다."));
+
+        return issueTokens(user);
+    }
+
+    private LoginResponse issueTokens(User user) {
+        String accessToken = jwtService.generateAccessToken(user.getId(), user.getEmail(), user.getRole());
+        String refreshToken = jwtService.generateRefreshToken(user.getId(), user.getEmail());
 
         return LoginResponse.builder()
-                .token(token)
+                .token(accessToken)
+                .refreshToken(refreshToken)
                 .email(user.getEmail())
                 .role(user.getRole())
                 .build();
