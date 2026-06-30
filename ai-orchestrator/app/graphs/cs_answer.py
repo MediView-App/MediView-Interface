@@ -6,6 +6,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from typing import TypedDict, Optional
 
 from app.nodes.safety_filter import safety_filter
+from app.nodes.pii_redact import make_redact_node
 from app.rag.retriever import get_policy_retriever
 
 
@@ -16,8 +17,13 @@ class CsState(TypedDict):
     retrieved_docs: str
     output_content: str
     sources: list
+    pii_found: bool
     safety_violations: list
     safety_filtered: bool
+
+
+# CS 문의 본문에도 주민번호/연락처 등이 섞여 들어올 수 있으므로 LLM 호출 전에 마스킹한다.
+redact_cs_pii = make_redact_node(["question"])
 
 
 def classify_query(state: dict) -> dict:
@@ -88,12 +94,14 @@ def build_cs_answer_graph():
     """Build the CS answer LangGraph."""
     graph = StateGraph(CsState)
 
+    graph.add_node("pii_redact", redact_cs_pii)
     graph.add_node("classify", classify_query)
     graph.add_node("retrieve", retrieve_policy)
     graph.add_node("generate", generate_answer)
     graph.add_node("safety_filter", safety_filter)
 
-    graph.set_entry_point("classify")
+    graph.set_entry_point("pii_redact")
+    graph.add_edge("pii_redact", "classify")
     graph.add_edge("classify", "retrieve")
     graph.add_edge("retrieve", "generate")
     graph.add_edge("generate", "safety_filter")
