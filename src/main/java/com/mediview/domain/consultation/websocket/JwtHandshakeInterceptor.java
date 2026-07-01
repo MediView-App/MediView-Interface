@@ -14,13 +14,16 @@ import org.springframework.web.socket.server.HandshakeInterceptor;
 import java.util.Map;
 
 /**
- * WebSocket 핸드셰이크 단계에서 JWT 를 검증한다.
+ * WebSocket 핸드셰이크 단계에서 사용자를 인증한다.
  *
- * 토큰은 {@code Authorization: Bearer ...} 헤더 또는 {@code ?token=...} 쿼리 파라미터로 받는다.
- * (브라우저 WebSocket API 는 커스텀 헤더를 못 보내므로 쿼리 파라미터도 허용한다.)
+ * 인증 방법(우선순위)
+ * 1) {@code ?ticket=...} 단명 1회성 티켓(권장). 쿼리스트링에 JWT 를 노출하지 않기 위함.
+ * 2) {@code Authorization: Bearer ...} access 토큰(헤더를 실을 수 있는 클라이언트용).
  *
- * 검증에 성공하면 userId/role/email 을 세션 attributes 에 심어 핸들러가 사용할 수 있게 한다.
- * 실패하면 핸드셰이크 자체를 거부(401)한다.
+ * (브라우저 WebSocket 은 커스텀 헤더를 못 실으므로 티켓 방식을 쓴다. JWT 를 쿼리로 넘기던 방식은
+ *  프록시/서버 로그에 토큰이 남아 제거했다.)
+ *
+ * 성공 시 userId 를 세션 attributes 에 심고, 실패하면 핸드셰이크를 거부(401)한다.
  */
 @Component
 @Slf4j
@@ -32,31 +35,39 @@ public class JwtHandshakeInterceptor implements HandshakeInterceptor {
     public static final String ATTR_EMAIL = "email";
 
     private final JwtService jwtService;
+    private final WsTicketService wsTicketService;
 
     @Override
     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response,
                                    WebSocketHandler wsHandler, Map<String, Object> attributes) {
-        String token = resolveToken(request);
-        if (token == null) {
-            log.debug("WS handshake rejected: missing token");
-            response.setStatusCode(org.springframework.http.HttpStatus.UNAUTHORIZED);
-            return false;
-        }
-        try {
-            Claims claims = jwtService.parseClaims(token);
-            if (!jwtService.isAccessToken(claims)) {
-                response.setStatusCode(org.springframework.http.HttpStatus.UNAUTHORIZED);
-                return false;
+        // 1) 단명 티켓
+        String ticket = queryParam(request, "ticket");
+        if (ticket != null) {
+            Long userId = wsTicketService.consume(ticket);
+            if (userId != null) {
+                attributes.put(ATTR_USER_ID, userId);
+                return true;
             }
-            attributes.put(ATTR_USER_ID, jwtService.getUserId(claims));
-            attributes.put(ATTR_ROLE, jwtService.getRole(claims) != null ? jwtService.getRole(claims).name() : null);
-            attributes.put(ATTR_EMAIL, jwtService.getEmail(claims));
-            return true;
-        } catch (Exception e) {
-            log.debug("WS handshake rejected: {}", e.getMessage());
-            response.setStatusCode(org.springframework.http.HttpStatus.UNAUTHORIZED);
-            return false;
+            return reject(response);
         }
+
+        // 2) Authorization Bearer access 토큰
+        String bearer = bearerToken(request);
+        if (bearer != null) {
+            try {
+                Claims claims = jwtService.parseClaims(bearer);
+                if (jwtService.isAccessToken(claims)) {
+                    attributes.put(ATTR_USER_ID, jwtService.getUserId(claims));
+                    attributes.put(ATTR_ROLE,
+                            jwtService.getRole(claims) != null ? jwtService.getRole(claims).name() : null);
+                    attributes.put(ATTR_EMAIL, jwtService.getEmail(claims));
+                    return true;
+                }
+            } catch (Exception e) {
+                log.debug("WS handshake rejected: {}", e.getMessage());
+            }
+        }
+        return reject(response);
     }
 
     @Override
@@ -65,8 +76,12 @@ public class JwtHandshakeInterceptor implements HandshakeInterceptor {
         // no-op
     }
 
-    private String resolveToken(ServerHttpRequest request) {
-        // 1) Authorization 헤더
+    private boolean reject(ServerHttpResponse response) {
+        response.setStatusCode(org.springframework.http.HttpStatus.UNAUTHORIZED);
+        return false;
+    }
+
+    private String bearerToken(ServerHttpRequest request) {
         var authHeaders = request.getHeaders().get("Authorization");
         if (authHeaders != null) {
             for (String h : authHeaders) {
@@ -75,9 +90,12 @@ public class JwtHandshakeInterceptor implements HandshakeInterceptor {
                 }
             }
         }
-        // 2) 쿼리 파라미터 token
+        return null;
+    }
+
+    private String queryParam(ServerHttpRequest request, String name) {
         if (request instanceof ServletServerHttpRequest servletRequest) {
-            String q = servletRequest.getServletRequest().getParameter("token");
+            String q = servletRequest.getServletRequest().getParameter(name);
             if (q != null && !q.isBlank()) {
                 return q;
             }
