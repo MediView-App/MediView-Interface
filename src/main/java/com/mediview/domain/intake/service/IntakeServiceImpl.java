@@ -7,6 +7,7 @@ import com.mediview.domain.intake.dto.IntakeFormRequest;
 import com.mediview.domain.intake.dto.IntakeFormResponse;
 import com.mediview.domain.intake.entity.IntakeForm;
 import com.mediview.domain.intake.repository.IntakeFormRepository;
+import com.mediview.global.security.access.AccessGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,12 +22,15 @@ public class IntakeServiceImpl implements IntakeService {
 
     private final IntakeFormRepository intakeFormRepository;
     private final AppointmentRepository appointmentRepository;
+    private final AccessGuard accessGuard;
 
     @Override
     @Transactional
     public IntakeFormResponse createIntakeForm(Long appointmentId, IntakeFormRequest request) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new NotFoundException("Appointment not found: " + appointmentId));
+
+        accessGuard.assertAppointmentParticipant(appointment);
 
         IntakeForm form = IntakeForm.builder()
                 .appointment(appointment)
@@ -41,6 +45,11 @@ public class IntakeServiceImpl implements IntakeService {
 
     @Override
     public List<IntakeFormResponse> getIntakeForms(Long appointmentId) {
+        // 문진(증상·PII) 열람은 진료 참여자만 가능하다.
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new NotFoundException("Appointment not found: " + appointmentId));
+        accessGuard.assertAppointmentParticipant(appointment);
+
         return intakeFormRepository.findByAppointmentId(appointmentId).stream()
                 .map(this::toResponse)
                 .toList();

@@ -10,9 +10,8 @@ import com.mediview.domain.payment.entity.Payment;
 import com.mediview.domain.payment.entity.Refund;
 import com.mediview.domain.payment.repository.PaymentRepository;
 import com.mediview.domain.payment.repository.RefundRepository;
-import com.mediview.global.security.SecurityUtils;
+import com.mediview.global.security.access.AccessGuard;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +27,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final RefundRepository refundRepository;
     private final AppointmentRepository appointmentRepository;
     private final PaymentGateway paymentGateway;
+    private final AccessGuard accessGuard;
 
     @Override
     @Transactional
@@ -140,17 +140,12 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     private void assertPaymentOwner(Payment payment) {
-        assertAppointmentOwner(payment.getAppointment());
+        // 결제는 예약의 환자 소유다.
+        accessGuard.assertOwner(payment.getAppointment().getPatient().getId());
     }
 
     private void assertAppointmentOwner(Appointment appointment) {
-        if (SecurityUtils.isAdmin()) {
-            return;
-        }
-        Long currentUserId = SecurityUtils.getCurrentUserId();
-        if (!appointment.getPatient().getId().equals(currentUserId)) {
-            throw new AccessDeniedException("본인의 결제 정보가 아닙니다.");
-        }
+        accessGuard.assertOwner(appointment.getPatient().getId());
     }
 
     private PaymentResponse toResponse(Payment p) {

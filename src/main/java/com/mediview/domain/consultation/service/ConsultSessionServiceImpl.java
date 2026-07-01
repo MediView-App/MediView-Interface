@@ -10,9 +10,8 @@ import com.mediview.domain.enums.AppointmentStatus;
 import com.mediview.domain.enums.ConsultStatus;
 import com.mediview.domain.exception.BadRequestException;
 import com.mediview.domain.exception.NotFoundException;
-import com.mediview.global.security.SecurityUtils;
+import com.mediview.global.security.access.AccessGuard;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +25,7 @@ public class ConsultSessionServiceImpl implements ConsultSessionService {
 
     private final ConsultSessionRepository consultSessionRepository;
     private final AppointmentRepository appointmentRepository;
+    private final AccessGuard accessGuard;
 
     @Override
     @Transactional
@@ -33,7 +33,7 @@ public class ConsultSessionServiceImpl implements ConsultSessionService {
         Appointment appointment = appointmentRepository.findById(request.getAppointmentId())
                 .orElseThrow(() -> new NotFoundException("Appointment not found"));
 
-        assertAppointmentParticipant(appointment);
+        accessGuard.assertAppointmentParticipant(appointment);
 
         if (consultSessionRepository.findByAppointmentId(appointment.getId()).isPresent()) {
             throw new BadRequestException("Session already exists for this appointment");
@@ -58,7 +58,7 @@ public class ConsultSessionServiceImpl implements ConsultSessionService {
     public ConsultSessionResponse getSession(Long id) {
         ConsultSession session = consultSessionRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Session not found: " + id));
-        assertAppointmentParticipant(session.getAppointment());
+        accessGuard.assertAppointmentParticipant(session.getAppointment());
         return toResponse(session);
     }
 
@@ -68,7 +68,7 @@ public class ConsultSessionServiceImpl implements ConsultSessionService {
         ConsultSession session = consultSessionRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Session not found: " + id));
 
-        assertAppointmentParticipant(session.getAppointment());
+        accessGuard.assertAppointmentParticipant(session.getAppointment());
 
         if (session.getStatus() == ConsultStatus.COMPLETED) {
             throw new BadRequestException("Session already completed");
@@ -83,19 +83,6 @@ public class ConsultSessionServiceImpl implements ConsultSessionService {
         appointmentRepository.save(appointment);
 
         return toResponse(session);
-    }
-
-    /** 예약의 환자 또는 담당의(또는 관리자)만 상담 세션에 접근할 수 있다. */
-    private void assertAppointmentParticipant(Appointment appointment) {
-        if (SecurityUtils.isAdmin()) {
-            return;
-        }
-        Long userId = SecurityUtils.getCurrentUserId();
-        boolean participant = appointment.getPatient().getId().equals(userId)
-                || appointment.getDoctor().getId().equals(userId);
-        if (!participant) {
-            throw new AccessDeniedException("해당 상담의 참여자가 아닙니다.");
-        }
     }
 
     private ConsultSessionResponse toResponse(ConsultSession s) {

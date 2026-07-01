@@ -48,7 +48,8 @@ class PaymentServiceImplTest {
     @BeforeEach
     void setUp() {
         mocks = MockitoAnnotations.openMocks(this);
-        service = new PaymentServiceImpl(paymentRepository, refundRepository, appointmentRepository, paymentGateway);
+        service = new PaymentServiceImpl(paymentRepository, refundRepository, appointmentRepository,
+                paymentGateway, new com.mediview.global.security.access.AccessGuard());
         lenient().when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
         authenticateAs(PATIENT_ID, UserRole.PATIENT);
     }
