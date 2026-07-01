@@ -6,6 +6,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -41,8 +43,9 @@ class JwtServiceTest {
     }
 
     @Test
-    void accessToken_carriesUserIdRoleAndType() {
-        String token = jwtService.generateAccessToken(42L, "doc@test.com", UserRole.DOCTOR);
+    void accessToken_carriesUserIdRolePermsAndType() {
+        String token = jwtService.generateAccessToken(
+                42L, "doc@test.com", UserRole.DOCTOR, List.of("CONSULT_READ", "CONSULT_WRITE"));
 
         Claims claims = jwtService.parseClaims(token);
         assertThat(jwtService.isAccessToken(claims)).isTrue();
@@ -50,6 +53,7 @@ class JwtServiceTest {
         assertThat(jwtService.getUserId(claims)).isEqualTo(42L);
         assertThat(jwtService.getEmail(claims)).isEqualTo("doc@test.com");
         assertThat(jwtService.getRole(claims)).isEqualTo(UserRole.DOCTOR);
+        assertThat(jwtService.getPermissions(claims)).containsExactlyInAnyOrder("CONSULT_READ", "CONSULT_WRITE");
     }
 
     @Test
@@ -71,7 +75,7 @@ class JwtServiceTest {
         ReflectionTestUtils.setField(other, "refreshExpirationMs", 1_209_600_000L);
         other.init();
 
-        String foreignToken = other.generateAccessToken(1L, "x@test.com", UserRole.PATIENT);
+        String foreignToken = other.generateAccessToken(1L, "x@test.com", UserRole.PATIENT, List.of());
 
         assertThatThrownBy(() -> jwtService.parseClaims(foreignToken))
                 .isInstanceOf(io.jsonwebtoken.JwtException.class);

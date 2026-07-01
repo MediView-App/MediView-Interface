@@ -10,4 +10,6 @@ public interface SettlementRepository extends JpaRepository<Settlement, Long> {
     List<Settlement> findByOrganizationId(Long organizationId);
 
     List<Settlement> findByPeriod(String period);
+
+    boolean existsByPeriod(String period);
 }

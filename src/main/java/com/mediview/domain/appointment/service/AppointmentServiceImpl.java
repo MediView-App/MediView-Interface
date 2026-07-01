@@ -11,9 +11,8 @@ import com.mediview.domain.organization.entity.Organization;
 import com.mediview.domain.organization.repository.OrganizationRepository;
 import com.mediview.domain.user.entity.User;
 import com.mediview.domain.user.repository.UserRepository;
-import com.mediview.global.security.SecurityUtils;
+import com.mediview.global.security.access.AccessGuard;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +26,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final AppointmentRepository appointmentRepository;
     private final UserRepository userRepository;
     private final OrganizationRepository organizationRepository;
+    private final AccessGuard accessGuard;
 
     @Override
     @Transactional
@@ -85,14 +85,7 @@ public class AppointmentServiceImpl implements AppointmentService {
                 .orElseThrow(() -> new NotFoundException("Appointment not found: " + id));
 
         // IDOR 방지: 예약의 환자/담당의(또는 관리자)만 조회할 수 있다.
-        if (!SecurityUtils.isAdmin()) {
-            Long userId = SecurityUtils.getCurrentUserId();
-            boolean participant = appointment.getPatient().getId().equals(userId)
-                    || appointment.getDoctor().getId().equals(userId);
-            if (!participant) {
-                throw new AccessDeniedException("해당 예약의 참여자가 아닙니다.");
-            }
-        }
+        accessGuard.assertAppointmentParticipant(appointment);
         return toResponse(appointment);
     }
 

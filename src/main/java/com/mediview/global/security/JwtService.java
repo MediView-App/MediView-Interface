@@ -14,6 +14,7 @@ import org.springframework.util.StringUtils;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
+import java.util.List;
 
 /**
  * JWT 발급/검증 서비스.
@@ -30,6 +31,7 @@ public class JwtService {
 
     private static final String CLAIM_USER_ID = "uid";
     private static final String CLAIM_ROLE = "role";
+    private static final String CLAIM_PERMS = "perms";
     private static final String CLAIM_TYPE = "typ";
     private static final String TYPE_ACCESS = "access";
     private static final String TYPE_REFRESH = "refresh";
@@ -61,15 +63,16 @@ public class JwtService {
         this.secretKey = Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String generateAccessToken(Long userId, String email, UserRole role) {
-        return buildToken(userId, email, role, TYPE_ACCESS, accessExpirationMs);
+    public String generateAccessToken(Long userId, String email, UserRole role, List<String> permissions) {
+        return buildToken(userId, email, role, permissions, TYPE_ACCESS, accessExpirationMs);
     }
 
     public String generateRefreshToken(Long userId, String email) {
-        return buildToken(userId, email, null, TYPE_REFRESH, refreshExpirationMs);
+        return buildToken(userId, email, null, null, TYPE_REFRESH, refreshExpirationMs);
     }
 
-    private String buildToken(Long userId, String email, UserRole role, String type, long ttlMs) {
+    private String buildToken(Long userId, String email, UserRole role, List<String> permissions,
+                              String type, long ttlMs) {
         long now = System.currentTimeMillis();
         var builder = Jwts.builder()
                 .subject(email)
@@ -79,6 +82,9 @@ public class JwtService {
                 .expiration(new Date(now + ttlMs));
         if (role != null) {
             builder.claim(CLAIM_ROLE, role.name());
+        }
+        if (permissions != null && !permissions.isEmpty()) {
+            builder.claim(CLAIM_PERMS, permissions);
         }
         return builder.signWith(secretKey, Jwts.SIG.HS256).compact();
     }
@@ -114,5 +120,13 @@ public class JwtService {
     public UserRole getRole(Claims claims) {
         String role = claims.get(CLAIM_ROLE, String.class);
         return role == null ? null : UserRole.valueOf(role);
+    }
+
+    public List<String> getPermissions(Claims claims) {
+        Object perms = claims.get(CLAIM_PERMS);
+        if (perms instanceof List<?> list) {
+            return list.stream().map(String::valueOf).toList();
+        }
+        return List.of();
     }
 }

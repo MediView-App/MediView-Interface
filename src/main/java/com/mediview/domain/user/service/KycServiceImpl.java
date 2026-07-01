@@ -27,6 +27,7 @@ public class KycServiceImpl implements KycService {
     private final KycVerificationRepository kycRepository;
     private final UserRepository userRepository;
     private final UserProfileRepository userProfileRepository;
+    private final KycProvider kycProvider;
 
     @Override
     @Transactional
@@ -67,12 +68,20 @@ public class KycServiceImpl implements KycService {
             throw new BadRequestException("KYC request has expired");
         }
 
-        // In production, verify against external KYC provider here
-        // For MVP, we accept any verification code
+        // 외부 본인확인기관에 실제 검증을 위임한다. 코드가 유효하지 않으면 실패 처리한다.
+        KycProvider.KycVerificationResult result =
+                kycProvider.verify(kyc.getRequestId(), kyc.getMethod(), request.getVerificationCode());
+
+        if (!result.verified()) {
+            kyc.setStatus(KycStatus.FAILED);
+            kycRepository.save(kyc);
+            throw new BadRequestException("본인확인에 실패했습니다.");
+        }
+
         kyc.setStatus(KycStatus.VERIFIED);
         kyc.setVerifiedAt(LocalDateTime.now());
-        kyc.setCiHash(UUID.randomUUID().toString());
-        kyc.setDiHash(UUID.randomUUID().toString());
+        kyc.setCiHash(result.ci());
+        kyc.setDiHash(result.di());
         kycRepository.save(kyc);
 
         // Update user profile with verification

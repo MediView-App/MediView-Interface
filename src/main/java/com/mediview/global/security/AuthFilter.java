@@ -38,7 +38,8 @@ public class AuthFilter extends OncePerRequestFilter {
                     UserPrincipal principal = new UserPrincipal(
                             jwtService.getUserId(claims),
                             jwtService.getEmail(claims),
-                            jwtService.getRole(claims));
+                            jwtService.getRole(claims),
+                            jwtService.getPermissions(claims));
 
                     UsernamePasswordAuthenticationToken authToken =
                             new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());

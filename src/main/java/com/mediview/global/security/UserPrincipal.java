@@ -2,30 +2,47 @@ package com.mediview.global.security;
 
 import com.mediview.domain.enums.UserRole;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
 /**
  * JWT 클레임으로부터 구성되는 인증 주체.
- * userId/role 을 담아 컨트롤러·서비스에서 소유권 검증을 DB 조회 없이 수행할 수 있게 한다.
+ * userId/role/permissions 를 담아 소유권 검증과 RBAC 권한 검사를 DB 조회 없이 수행할 수 있게 한다.
  */
 @Getter
-@RequiredArgsConstructor
 public class UserPrincipal implements UserDetails {
 
     private final Long id;
     private final String email;
     private final UserRole role;
+    private final List<String> permissions;
+
+    public UserPrincipal(Long id, String email, UserRole role) {
+        this(id, email, role, List.of());
+    }
+
+    public UserPrincipal(Long id, String email, UserRole role, List<String> permissions) {
+        this.id = id;
+        this.email = email;
+        this.role = role;
+        this.permissions = permissions == null ? List.of() : permissions;
+    }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        // 기존 SecurityConfig 의 hasAuthority("ADMIN") 규칙과 일관성 유지
-        return List.of(new SimpleGrantedAuthority(role.name()));
+        // 역할(role.name())과 RBAC 권한 코드를 모두 authority 로 노출한다.
+        // → SecurityConfig 의 hasAuthority("ADMIN") 및 @PreAuthorize("hasAuthority('PERM_CODE')") 모두 동작.
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        authorities.add(new SimpleGrantedAuthority(role.name()));
+        for (String perm : permissions) {
+            authorities.add(new SimpleGrantedAuthority(perm));
+        }
+        return authorities;
     }
 
     @Override

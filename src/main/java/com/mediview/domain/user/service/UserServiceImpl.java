@@ -5,6 +5,7 @@ import com.mediview.domain.exception.NotFoundException;
 import com.mediview.domain.user.dto.*;
 import com.mediview.domain.user.entity.User;
 import com.mediview.domain.user.entity.UserProfile;
+import com.mediview.domain.user.rbac.RbacService;
 import com.mediview.domain.user.repository.UserProfileRepository;
 import com.mediview.domain.user.repository.UserRepository;
 import com.mediview.global.security.JwtService;
@@ -24,6 +25,7 @@ public class UserServiceImpl implements UserService {
     private final UserProfileRepository userProfileRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RbacService rbacService;
 
     @Override
     @Transactional
@@ -45,6 +47,9 @@ public class UserServiceImpl implements UserService {
                 .name(request.getName())
                 .build();
         userProfileRepository.save(profile);
+
+        // UserRole 과 동일한 이름의 RBAC 역할을 부여한다.
+        rbacService.assignDefaultRole(user, user.getRole());
 
         return issueTokens(user);
     }
@@ -82,7 +87,9 @@ public class UserServiceImpl implements UserService {
     }
 
     private LoginResponse issueTokens(User user) {
-        String accessToken = jwtService.generateAccessToken(user.getId(), user.getEmail(), user.getRole());
+        var permissions = rbacService.getPermissionCodes(user.getId());
+        String accessToken = jwtService.generateAccessToken(
+                user.getId(), user.getEmail(), user.getRole(), permissions);
         String refreshToken = jwtService.generateRefreshToken(user.getId(), user.getEmail());
 
         return LoginResponse.builder()

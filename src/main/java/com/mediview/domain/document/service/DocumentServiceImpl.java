@@ -10,6 +10,7 @@ import com.mediview.domain.document.repository.DocumentRepository;
 import com.mediview.domain.enums.DocumentStatus;
 import com.mediview.domain.exception.BadRequestException;
 import com.mediview.domain.exception.NotFoundException;
+import com.mediview.global.security.access.AccessGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,12 +24,16 @@ public class DocumentServiceImpl implements DocumentService {
 
     private final DocumentRepository documentRepository;
     private final AppointmentRepository appointmentRepository;
+    private final AccessGuard accessGuard;
 
     @Override
     @Transactional
     public DocumentResponse createDocument(DocumentCreateRequest request) {
         Appointment appointment = appointmentRepository.findById(request.getAppointmentId())
                 .orElseThrow(() -> new NotFoundException("Appointment not found"));
+
+        // 진단서/소견서 작성은 담당 의료인만 가능하다.
+        accessGuard.assertAppointmentDoctor(appointment);
 
         Document doc = Document.builder()
                 .appointment(appointment)
@@ -46,6 +51,8 @@ public class DocumentServiceImpl implements DocumentService {
     public DocumentResponse updateDocument(Long id, DocumentUpdateRequest request) {
         Document doc = documentRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Document not found: " + id));
+
+        accessGuard.assertAppointmentDoctor(doc.getAppointment());
 
         if (doc.getStatus() == DocumentStatus.ISSUED) {
             throw new BadRequestException("Cannot update issued document");
@@ -65,6 +72,8 @@ public class DocumentServiceImpl implements DocumentService {
         Document doc = documentRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Document not found: " + id));
 
+        accessGuard.assertAppointmentDoctor(doc.getAppointment());
+
         if (doc.getStatus() != DocumentStatus.DRAFT && doc.getStatus() != DocumentStatus.APPROVED) {
             throw new BadRequestException("Document cannot be approved in current status");
         }
@@ -80,6 +89,8 @@ public class DocumentServiceImpl implements DocumentService {
     public DocumentResponse getDocument(Long id) {
         Document doc = documentRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Document not found: " + id));
+        // 열람은 진료 참여자(환자/담당의)만 가능하다.
+        accessGuard.assertAppointmentParticipant(doc.getAppointment());
         return toResponse(doc);
     }
 
