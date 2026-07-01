@@ -4,6 +4,8 @@ import com.mediview.domain.auditlog.Audited;
 import com.mediview.domain.response.ApiResponse;
 import com.mediview.domain.user.dto.KycRequestDto;
 import com.mediview.domain.user.dto.KycResponse;
+import com.mediview.domain.user.rbac.Permissions;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.mediview.domain.user.dto.KycVerifyDto;
 import com.mediview.domain.user.service.KycService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,6 +46,7 @@ public class KycController {
     @PostMapping("/verify")
     @Operation(summary = "Verify identity")
     @Audited(action = "VERIFY_KYC", targetType = "KycVerification")
+    @PreAuthorize("hasAuthority('" + Permissions.KYC_VERIFY + "')")
     public ResponseEntity<ApiResponse<KycResponse>> verify(
             @AuthenticationPrincipal UserDetails userDetails,
             @Valid @RequestBody KycVerifyDto request) {

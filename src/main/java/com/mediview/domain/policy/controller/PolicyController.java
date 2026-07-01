@@ -4,6 +4,7 @@ import com.mediview.domain.policy.dto.PolicyResponse;
 import com.mediview.domain.policy.dto.PolicyUpdateRequest;
 import com.mediview.domain.policy.service.PolicyService;
 import com.mediview.domain.response.ApiResponse;
+import com.mediview.domain.user.rbac.Permissions;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -11,6 +12,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,6 +28,7 @@ public class PolicyController {
 
     @PutMapping("/{key}")
     @Operation(summary = "Create or update policy")
+    @PreAuthorize("hasAuthority('" + Permissions.POLICY_WRITE + "')")
     public ResponseEntity<ApiResponse<PolicyResponse>> upsert(
             @PathVariable String key,
             @Valid @RequestBody PolicyUpdateRequest request) {
