@@ -14,4 +14,8 @@ public interface KycVerificationRepository extends JpaRepository<KycVerification
     List<KycVerification> findByUserId(Long userId);
 
     List<KycVerification> findByUserIdAndStatus(Long userId, KycStatus status);
+
+    long countByStatus(KycStatus status);
+
+    long countByStatusAndVerifiedAtBetween(KycStatus status, java.time.LocalDateTime from, java.time.LocalDateTime to);
 }

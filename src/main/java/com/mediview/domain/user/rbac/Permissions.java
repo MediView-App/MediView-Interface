@@ -23,11 +23,15 @@ public final class Permissions {
     public static final String KYC_VERIFY = "KYC_VERIFY";
     public static final String AUDIT_READ = "AUDIT_READ";
     public static final String POLICY_WRITE = "POLICY_WRITE";
+    public static final String USER_MANAGE = "USER_MANAGE";
+    public static final String DASHBOARD_READ = "DASHBOARD_READ";
+    public static final String REPORT_GENERATE = "REPORT_GENERATE";
 
     /** 전체 권한 목록(시드용). */
     public static final List<String> ALL = List.of(
             APPOINTMENT_READ, APPOINTMENT_WRITE, PAYMENT_WRITE, REFUND_WRITE,
-            CONSULT_READ, CONSULT_WRITE, KYC_VERIFY, AUDIT_READ, POLICY_WRITE);
+            CONSULT_READ, CONSULT_WRITE, KYC_VERIFY, AUDIT_READ, POLICY_WRITE,
+            USER_MANAGE, DASHBOARD_READ, REPORT_GENERATE);
 
     /** 기본 역할별 권한 매핑(시드용). 역할 이름은 {@link UserRole} 와 일치시킨다. */
     public static final Map<UserRole, List<String>> ROLE_DEFAULTS = Map.of(
