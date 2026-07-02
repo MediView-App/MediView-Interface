@@ -1,5 +1,7 @@
 package com.mediview.domain.organization.service;
 
+import com.mediview.domain.enums.DoctorVerificationStatus;
+import com.mediview.domain.enums.OrganizationStatus;
 import com.mediview.domain.enums.UserRole;
 import com.mediview.domain.exception.BadRequestException;
 import com.mediview.domain.exception.NotFoundException;
@@ -14,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -79,6 +82,54 @@ public class OrganizationServiceImpl implements OrganizationService {
         return toDoctorResponse(dp);
     }
 
+    @Override
+    @Transactional
+    public OrganizationResponse approveOrganization(Long organizationId) {
+        return changeOrgStatus(organizationId, OrganizationStatus.APPROVED);
+    }
+
+    @Override
+    @Transactional
+    public OrganizationResponse rejectOrganization(Long organizationId) {
+        return changeOrgStatus(organizationId, OrganizationStatus.REJECTED);
+    }
+
+    @Override
+    @Transactional
+    public OrganizationResponse suspendOrganization(Long organizationId) {
+        return changeOrgStatus(organizationId, OrganizationStatus.SUSPENDED);
+    }
+
+    private OrganizationResponse changeOrgStatus(Long organizationId, OrganizationStatus status) {
+        Organization org = organizationRepository.findById(organizationId)
+                .orElseThrow(() -> new NotFoundException("Organization not found: " + organizationId));
+        org.setStatus(status);
+        organizationRepository.save(org);
+        return toResponse(org);
+    }
+
+    @Override
+    @Transactional
+    public DoctorProfileResponse verifyDoctor(Long doctorProfileId) {
+        DoctorProfile dp = doctorProfileRepository.findById(doctorProfileId)
+                .orElseThrow(() -> new NotFoundException("Doctor profile not found: " + doctorProfileId));
+        dp.setVerificationStatus(DoctorVerificationStatus.VERIFIED);
+        dp.setVerifiedAt(LocalDateTime.now());
+        doctorProfileRepository.save(dp);
+        return toDoctorResponse(dp);
+    }
+
+    @Override
+    @Transactional
+    public DoctorProfileResponse rejectDoctor(Long doctorProfileId) {
+        DoctorProfile dp = doctorProfileRepository.findById(doctorProfileId)
+                .orElseThrow(() -> new NotFoundException("Doctor profile not found: " + doctorProfileId));
+        dp.setVerificationStatus(DoctorVerificationStatus.REJECTED);
+        dp.setVerifiedAt(null);
+        doctorProfileRepository.save(dp);
+        return toDoctorResponse(dp);
+    }
+
     private OrganizationResponse toResponse(Organization org) {
         return OrganizationResponse.builder()
                 .id(org.getId())
@@ -99,6 +150,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                 .organizationId(dp.getOrganization().getId())
                 .organizationName(dp.getOrganization().getName())
                 .specialty(dp.getSpecialty())
+                .verificationStatus(dp.getVerificationStatus())
                 .verifiedAt(dp.getVerifiedAt())
                 .build();
     }

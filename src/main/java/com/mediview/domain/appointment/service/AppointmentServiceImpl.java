@@ -6,8 +6,13 @@ import com.mediview.domain.appointment.entity.Appointment;
 import com.mediview.domain.appointment.repository.AppointmentRepository;
 import com.mediview.domain.enums.AppointmentStatus;
 import com.mediview.domain.enums.AppointmentType;
+import com.mediview.domain.enums.DoctorVerificationStatus;
+import com.mediview.domain.enums.OrganizationStatus;
+import com.mediview.domain.exception.BadRequestException;
 import com.mediview.domain.exception.NotFoundException;
+import com.mediview.domain.organization.entity.DoctorProfile;
 import com.mediview.domain.organization.entity.Organization;
+import com.mediview.domain.organization.repository.DoctorProfileRepository;
 import com.mediview.domain.organization.repository.OrganizationRepository;
 import com.mediview.domain.user.entity.User;
 import com.mediview.domain.user.repository.UserRepository;
@@ -26,6 +31,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final AppointmentRepository appointmentRepository;
     private final UserRepository userRepository;
     private final OrganizationRepository organizationRepository;
+    private final DoctorProfileRepository doctorProfileRepository;
     private final AccessGuard accessGuard;
 
     @Override
@@ -39,6 +45,16 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         Organization org = organizationRepository.findById(request.getOrganizationId())
                 .orElseThrow(() -> new NotFoundException("Organization not found"));
+
+        // 진료 안전 관문: 승인된 기관 + 검증된 담당의만 예약을 받을 수 있다(무자격 진료 차단).
+        if (org.getStatus() != OrganizationStatus.APPROVED) {
+            throw new BadRequestException("승인되지 않은 기관입니다.");
+        }
+        DoctorProfile doctorProfile = doctorProfileRepository.findByUserId(doctor.getId())
+                .orElseThrow(() -> new BadRequestException("의사 프로필이 없어 예약할 수 없습니다."));
+        if (doctorProfile.getVerificationStatus() != DoctorVerificationStatus.VERIFIED) {
+            throw new BadRequestException("면허 검증이 완료되지 않은 의사입니다.");
+        }
 
         Integer queueOrder = null;
         if (request.getType() == AppointmentType.QUEUE) {

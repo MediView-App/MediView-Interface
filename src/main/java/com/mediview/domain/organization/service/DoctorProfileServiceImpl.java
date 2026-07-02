@@ -60,6 +60,7 @@ public class DoctorProfileServiceImpl implements DoctorProfileService {
                 .organizationId(dp.getOrganization().getId())
                 .organizationName(dp.getOrganization().getName())
                 .specialty(dp.getSpecialty())
+                .verificationStatus(dp.getVerificationStatus())
                 .verifiedAt(dp.getVerifiedAt())
                 .build();
     }

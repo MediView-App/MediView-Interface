@@ -1,5 +1,6 @@
 package com.mediview.domain.organization.dto;
 
+import com.mediview.domain.enums.DoctorVerificationStatus;
 import lombok.Builder;
 import lombok.Data;
 
@@ -16,5 +17,6 @@ public class DoctorProfileResponse {
     private Long organizationId;
     private String organizationName;
     private String specialty;
+    private DoctorVerificationStatus verificationStatus;
     private LocalDateTime verifiedAt;
 }

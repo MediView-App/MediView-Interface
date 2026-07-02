@@ -1,8 +1,10 @@
 package com.mediview.domain.organization.controller;
 
+import com.mediview.domain.auditlog.Audited;
 import com.mediview.domain.organization.dto.*;
 import com.mediview.domain.organization.service.OrganizationService;
 import com.mediview.domain.response.ApiResponse;
+import com.mediview.domain.user.rbac.Permissions;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -10,6 +12,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -63,5 +66,56 @@ public class OrganizationController {
                         .data(result)
                         .build()
         );
+    }
+
+    // ---- 승인 워크플로 ------------------------------------------------------
+
+    @PostMapping("/{id}/approve")
+    @Operation(summary = "Approve organization")
+    @PreAuthorize("hasAuthority('" + Permissions.ORG_APPROVE + "')")
+    @Audited(action = "APPROVE_ORGANIZATION", targetType = "Organization")
+    public ResponseEntity<ApiResponse<OrganizationResponse>> approve(@PathVariable Long id) {
+        return ok(organizationService.approveOrganization(id), "Organization approved");
+    }
+
+    @PostMapping("/{id}/reject")
+    @Operation(summary = "Reject organization")
+    @PreAuthorize("hasAuthority('" + Permissions.ORG_APPROVE + "')")
+    @Audited(action = "REJECT_ORGANIZATION", targetType = "Organization")
+    public ResponseEntity<ApiResponse<OrganizationResponse>> reject(@PathVariable Long id) {
+        return ok(organizationService.rejectOrganization(id), "Organization rejected");
+    }
+
+    @PostMapping("/{id}/suspend")
+    @Operation(summary = "Suspend organization")
+    @PreAuthorize("hasAuthority('" + Permissions.ORG_APPROVE + "')")
+    @Audited(action = "SUSPEND_ORGANIZATION", targetType = "Organization")
+    public ResponseEntity<ApiResponse<OrganizationResponse>> suspend(@PathVariable Long id) {
+        return ok(organizationService.suspendOrganization(id), "Organization suspended");
+    }
+
+    @PostMapping("/doctors/{profileId}/verify")
+    @Operation(summary = "Verify doctor license")
+    @PreAuthorize("hasAuthority('" + Permissions.ORG_APPROVE + "')")
+    @Audited(action = "VERIFY_DOCTOR", targetType = "DoctorProfile")
+    public ResponseEntity<ApiResponse<DoctorProfileResponse>> verifyDoctor(@PathVariable Long profileId) {
+        DoctorProfileResponse result = organizationService.verifyDoctor(profileId);
+        return ResponseEntity.ok(ApiResponse.<DoctorProfileResponse>builder()
+                .statusCode(HttpStatus.OK.value()).message("Doctor verified").data(result).build());
+    }
+
+    @PostMapping("/doctors/{profileId}/reject")
+    @Operation(summary = "Reject doctor verification")
+    @PreAuthorize("hasAuthority('" + Permissions.ORG_APPROVE + "')")
+    @Audited(action = "REJECT_DOCTOR", targetType = "DoctorProfile")
+    public ResponseEntity<ApiResponse<DoctorProfileResponse>> rejectDoctor(@PathVariable Long profileId) {
+        DoctorProfileResponse result = organizationService.rejectDoctor(profileId);
+        return ResponseEntity.ok(ApiResponse.<DoctorProfileResponse>builder()
+                .statusCode(HttpStatus.OK.value()).message("Doctor rejected").data(result).build());
+    }
+
+    private ResponseEntity<ApiResponse<OrganizationResponse>> ok(OrganizationResponse result, String message) {
+        return ResponseEntity.ok(ApiResponse.<OrganizationResponse>builder()
+                .statusCode(HttpStatus.OK.value()).message(message).data(result).build());
     }
 }
