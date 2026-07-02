@@ -19,6 +19,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     List<User> findByRole(UserRole role);
 
+    List<User> findByStatus(com.mediview.domain.enums.UserStatus status);
+
+    List<User> findByEmailContainingIgnoreCase(String email);
+
+    long countByRole(UserRole role);
+
+    long countByStatus(com.mediview.domain.enums.UserStatus status);
+
+    long countByCreatedAtBetween(java.time.LocalDateTime from, java.time.LocalDateTime to);
+
     /**
      * 대기열 순번 채번 등 의사 단위의 동시성 제어를 위해 행 잠금(SELECT ... FOR UPDATE)으로 조회한다.
      */

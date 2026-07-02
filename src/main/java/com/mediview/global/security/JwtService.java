@@ -64,22 +64,13 @@ public class JwtService {
     }
 
     public String generateAccessToken(Long userId, String email, UserRole role, List<String> permissions) {
-        return buildToken(userId, email, role, permissions, TYPE_ACCESS, accessExpirationMs);
-    }
-
-    public String generateRefreshToken(Long userId, String email) {
-        return buildToken(userId, email, null, null, TYPE_REFRESH, refreshExpirationMs);
-    }
-
-    private String buildToken(Long userId, String email, UserRole role, List<String> permissions,
-                              String type, long ttlMs) {
         long now = System.currentTimeMillis();
         var builder = Jwts.builder()
                 .subject(email)
                 .claim(CLAIM_USER_ID, userId)
-                .claim(CLAIM_TYPE, type)
+                .claim(CLAIM_TYPE, TYPE_ACCESS)
                 .issuedAt(new Date(now))
-                .expiration(new Date(now + ttlMs));
+                .expiration(new Date(now + accessExpirationMs));
         if (role != null) {
             builder.claim(CLAIM_ROLE, role.name());
         }
@@ -87,6 +78,28 @@ public class JwtService {
             builder.claim(CLAIM_PERMS, permissions);
         }
         return builder.signWith(secretKey, Jwts.SIG.HS256).compact();
+    }
+
+    /** refresh 토큰은 서버측 회수/회전을 위해 식별자(jti)를 담는다. */
+    public String generateRefreshToken(Long userId, String email, String jti) {
+        long now = System.currentTimeMillis();
+        return Jwts.builder()
+                .id(jti)
+                .subject(email)
+                .claim(CLAIM_USER_ID, userId)
+                .claim(CLAIM_TYPE, TYPE_REFRESH)
+                .issuedAt(new Date(now))
+                .expiration(new Date(now + refreshExpirationMs))
+                .signWith(secretKey, Jwts.SIG.HS256)
+                .compact();
+    }
+
+    public long getRefreshExpirationMs() {
+        return refreshExpirationMs;
+    }
+
+    public String getJti(Claims claims) {
+        return claims.getId();
     }
 
     /**

@@ -57,13 +57,14 @@ class JwtServiceTest {
     }
 
     @Test
-    void refreshToken_isTypedRefresh_andHasNoRole() {
-        String token = jwtService.generateRefreshToken(42L, "doc@test.com");
+    void refreshToken_isTypedRefresh_carriesJti_andHasNoRole() {
+        String token = jwtService.generateRefreshToken(42L, "doc@test.com", "jti-123");
 
         Claims claims = jwtService.parseClaims(token);
         assertThat(jwtService.isRefreshToken(claims)).isTrue();
         assertThat(jwtService.isAccessToken(claims)).isFalse();
         assertThat(jwtService.getRole(claims)).isNull();
+        assertThat(jwtService.getJti(claims)).isEqualTo("jti-123");
     }
 
     @Test

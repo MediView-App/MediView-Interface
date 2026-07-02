@@ -60,4 +60,16 @@ public class AuthController {
                         .build()
         );
     }
+
+    @PostMapping("/logout")
+    @Operation(summary = "Logout (revoke refresh token)")
+    public ResponseEntity<ApiResponse<Void>> logout(@Valid @RequestBody RefreshRequest request) {
+        userService.logout(request.getRefreshToken());
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .statusCode(HttpStatus.OK.value())
+                        .message("Logged out")
+                        .build()
+        );
+    }
 }

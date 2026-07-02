@@ -10,6 +10,8 @@ public interface UserService {
 
     LoginResponse refresh(String refreshToken);
 
+    void logout(String refreshToken);
+
     UserProfileResponse getMyProfile(String email);
 
     UserProfileResponse updateMyProfile(String email, UserProfileUpdateRequest request);
