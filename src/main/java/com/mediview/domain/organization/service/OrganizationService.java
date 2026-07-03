@@ -14,4 +14,16 @@ public interface OrganizationService {
     List<OrganizationResponse> getAllOrganizations();
 
     DoctorProfileResponse inviteDoctor(Long organizationId, DoctorInviteRequest request);
+
+    /** 기관 상태 전이(승인/반려/정지). */
+    OrganizationResponse approveOrganization(Long organizationId);
+
+    OrganizationResponse rejectOrganization(Long organizationId);
+
+    OrganizationResponse suspendOrganization(Long organizationId);
+
+    /** 의사 면허 검증(승인/반려). */
+    DoctorProfileResponse verifyDoctor(Long doctorProfileId);
+
+    DoctorProfileResponse rejectDoctor(Long doctorProfileId);
 }
