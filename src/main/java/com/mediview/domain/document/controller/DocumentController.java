@@ -3,6 +3,7 @@ package com.mediview.domain.document.controller;
 import com.mediview.domain.document.dto.DocumentCreateRequest;
 import com.mediview.domain.document.dto.DocumentResponse;
 import com.mediview.domain.document.dto.DocumentUpdateRequest;
+import com.mediview.domain.document.dto.MyDocumentResponse;
 import com.mediview.domain.document.service.DocumentService;
 import com.mediview.domain.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -14,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/documents")
 @RequiredArgsConstructor
@@ -22,6 +25,19 @@ import org.springframework.web.bind.annotation.*;
 public class DocumentController {
 
     private final DocumentService documentService;
+
+    @GetMapping
+    @Operation(summary = "List my issued documents")
+    public ResponseEntity<ApiResponse<List<MyDocumentResponse>>> myDocuments() {
+        List<MyDocumentResponse> result = documentService.getMyDocuments();
+        return ResponseEntity.ok(
+                ApiResponse.<List<MyDocumentResponse>>builder()
+                        .statusCode(HttpStatus.OK.value())
+                        .message("Documents retrieved")
+                        .data(result)
+                        .build()
+        );
+    }
 
     @PostMapping
     @Operation(summary = "Create document (DRAFT)")
