@@ -30,6 +30,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-mail'
 
     // DB 마이그레이션 (운영 스키마는 Flyway 가 소유, ddl-auto=validate)
+    // Boot 4 는 자동설정이 모듈화되어 spring-boot-flyway 가 있어야 Flyway 통합이 활성화된다.
+    implementation 'org.springframework.boot:spring-boot-flyway'
     implementation 'org.flywaydb:flyway-core'
     implementation 'org.flywaydb:flyway-mysql'
     implementation 'org.springframework.boot:spring-boot-starter-security'
@@ -70,6 +72,12 @@ dependencies {
 
     // 테스트용 임베디드 DB (운영은 MariaDB)
     testRuntimeOnly 'com.h2database:h2'
+
+    // 통합 테스트: 실제 MariaDB 컨테이너로 Flyway 마이그레이션·스키마 검증 (Docker 필요, CI 에서 실행)
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation platform('org.testcontainers:testcontainers-bom:1.20.4')
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:mariadb'
 
 }
 
