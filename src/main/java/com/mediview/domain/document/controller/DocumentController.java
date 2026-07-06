@@ -4,6 +4,7 @@ import com.mediview.domain.document.dto.DocumentCreateRequest;
 import com.mediview.domain.document.dto.DocumentResponse;
 import com.mediview.domain.document.dto.DocumentUpdateRequest;
 import com.mediview.domain.document.dto.MyDocumentResponse;
+import com.mediview.domain.document.pdf.DocumentPdfService;
 import com.mediview.domain.document.service.DocumentService;
 import com.mediview.domain.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,10 +12,16 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @RestController
@@ -25,6 +32,7 @@ import java.util.List;
 public class DocumentController {
 
     private final DocumentService documentService;
+    private final DocumentPdfService documentPdfService;
 
     @GetMapping
     @Operation(summary = "List my issued documents")
@@ -92,5 +100,24 @@ public class DocumentController {
                         .data(result)
                         .build()
         );
+    }
+
+    @GetMapping("/{id}/pdf")
+    @Operation(summary = "Download document as PDF (서식 기반 처방전/진료내역서)")
+    public ResponseEntity<Resource> downloadPdf(@PathVariable Long id) {
+        DocumentPdfService.RenderedPdf pdf = documentPdfService.render(id);
+
+        ContentDisposition disposition = ContentDisposition.attachment()
+                .filename(pdf.fileName(), StandardCharsets.UTF_8)
+                .build();
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentDisposition(disposition);
+
+        return ResponseEntity.ok()
+                .headers(headers)
+                .contentType(MediaType.APPLICATION_PDF)
+                .contentLength(pdf.bytes().length)
+                .body(new ByteArrayResource(pdf.bytes()));
     }
 }

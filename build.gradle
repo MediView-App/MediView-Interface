@@ -47,6 +47,12 @@ dependencies {
     // ModelMapper
     implementation 'org.modelmapper:modelmapper:3.2.6'
 
+    // 문서(처방전/진료내역서) PDF 생성: Thymeleaf HTML → PDF (한글 폰트 임베드)
+    implementation 'com.openhtmltopdf:openhtmltopdf-pdfbox:1.0.10'
+    implementation 'com.openhtmltopdf:openhtmltopdf-slf4j:1.0.10'
+    // Thymeleaf 출력(HTML)을 관대하게 파싱해 W3C DOM 으로 변환(openhtmltopdf 입력용)
+    implementation 'org.jsoup:jsoup:1.18.1'
+
     compileOnly 'org.projectlombok:lombok'
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
     // runtimeOnly 'com.mysql:mysql-connector-j:8.4.0'

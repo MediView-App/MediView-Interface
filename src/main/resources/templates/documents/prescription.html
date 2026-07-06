@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <style>
+    @page { size: A4; margin: 18mm 16mm; }
+    * { font-family: "Nanum Gothic", sans-serif; box-sizing: border-box; }
+    body { margin: 0; color: #14181b; font-size: 11pt; line-height: 1.5; }
+    .title { text-align: center; font-size: 22pt; font-weight: 700; letter-spacing: 8px; margin: 0 0 4px; }
+    .subtitle { text-align: center; color: #6a7880; font-size: 9pt; margin: 0 0 18px; }
+    .meta { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+    .meta td { padding: 2px 0; font-size: 9.5pt; color: #4c585f; }
+    .meta td.r { text-align: right; }
+    table.grid { width: 100%; border-collapse: collapse; }
+    table.grid th, table.grid td { border: 1px solid #b9c4ca; padding: 7px 9px; font-size: 10pt; vertical-align: top; }
+    table.grid th { background: #eef4f4; font-weight: 700; text-align: left; width: 18%; white-space: nowrap; }
+    .section-title { font-size: 12pt; font-weight: 700; margin: 20px 0 8px; padding-left: 8px; border-left: 4px solid #0d6b70; }
+    table.rx { width: 100%; border-collapse: collapse; }
+    table.rx th, table.rx td { border: 1px solid #b9c4ca; padding: 7px 9px; font-size: 9.5pt; }
+    table.rx th { background: #0d6b70; color: #fff; font-weight: 700; }
+    table.rx td.c { text-align: center; }
+    .empty { text-align: center; color: #98a5ac; padding: 18px; }
+    .note { margin-top: 10px; font-size: 9pt; color: #6a7880; }
+    .sign { margin-top: 28px; width: 100%; border-collapse: collapse; }
+    .sign td { font-size: 9.5pt; padding: 3px 0; }
+    .sign .lbl { color: #6a7880; width: 22%; }
+    .sign .sig { text-align: right; }
+    .foot { margin-top: 26px; border-top: 1px solid #d7dee1; padding-top: 8px; font-size: 8pt; color: #98a5ac; text-align: center; }
+    .brand { color: #0d6b70; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <p class="title">처 방 전</p>
+  <p class="subtitle"><span class="brand">MediView</span> 비대면 진료 전자처방전 · 문서번호 <span th:text="${issueNo}">MV-2026-000001</span></p>
+
+  <table class="meta">
+    <tr>
+      <td>발급일: <span th:text="${issuedAt}">2026-07-01 10:00</span></td>
+      <td class="r">교부번호: <span th:text="${issueNo}">MV-2026-000001</span></td>
+    </tr>
+  </table>
+
+  <table class="grid">
+    <tr>
+      <th>환자 성명</th><td th:text="${patientName}">홍길동</td>
+      <th>생년월일</th><td th:text="${patientBirth}">1990-01-01</td>
+    </tr>
+    <tr>
+      <th>성별 / 나이</th><td><span th:text="${patientGender}">남</span> / <span th:text="${patientAge}">35세</span></td>
+      <th>진단명</th><td th:text="${c['diagnosis']} ?: '-'">급성 상기도감염 (J06.9)</td>
+    </tr>
+  </table>
+
+  <div class="section-title">처방 의약품</div>
+  <table class="rx">
+    <thead>
+      <tr>
+        <th style="width:6%">No</th>
+        <th>약품명</th>
+        <th style="width:12%">1회 투약량</th>
+        <th style="width:12%">1일 투여횟수</th>
+        <th style="width:10%">투약일수</th>
+        <th style="width:22%">용법</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr th:if="${c['drugs'] == null or #lists.isEmpty(c['drugs'])}">
+        <td class="empty" colspan="6">처방 의약품 정보가 없습니다.</td>
+      </tr>
+      <tr th:each="drug, i : ${c['drugs']}">
+        <td class="c" th:text="${i.count}">1</td>
+        <td th:text="${drug['name']} ?: '-'">아세트아미노펜정 500mg</td>
+        <td class="c" th:text="${drug['dose']} ?: '-'">1정</td>
+        <td class="c" th:text="${drug['freqPerDay']} ?: '-'">3</td>
+        <td class="c" th:text="${drug['days']} ?: '-'">5</td>
+        <td th:text="${drug['usage']} ?: '-'">매 식후 30분</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="note" th:if="${c['dispenseDays'] != null}">총 조제일수: <span th:text="${c['dispenseDays']}">5</span>일</p>
+  <p class="note" th:if="${c['notes'] != null}" th:text="'복약 안내: ' + ${c['notes']}">복약 안내</p>
+
+  <table class="sign">
+    <tr>
+      <td class="lbl">의료기관</td>
+      <td th:text="${orgName}">서울 메디뷰 의원</td>
+      <td class="sig">사업자등록번호: <span th:text="${orgBizNo}">000-00-00000</span></td>
+    </tr>
+    <tr>
+      <td class="lbl">주소 / 연락처</td>
+      <td colspan="2"><span th:text="${orgAddress}">서울시 …</span> · <span th:text="${orgPhone}">02-000-0000</span></td>
+    </tr>
+    <tr>
+      <td class="lbl">처방 의사</td>
+      <td><span th:text="${doctorName}">김의사</span> (<span th:text="${specialty}">내과</span>)</td>
+      <td class="sig">(서명 또는 날인)</td>
+    </tr>
+  </table>
+
+  <div class="foot">
+    본 처방전은 MediView 전자문서 시스템으로 발급되었습니다. 진위 확인은 발급 의료기관 또는 MediView 앱에서 가능합니다.
+  </div>
+</body>
+</html>
