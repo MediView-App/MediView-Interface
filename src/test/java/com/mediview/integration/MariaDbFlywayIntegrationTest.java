@@ -13,7 +13,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 실제 MariaDB 컨테이너로 부팅해 Flyway 마이그레이션(V1~V3) 적용 + Hibernate ddl-auto=validate 가
+ * 실제 MariaDB 컨테이너로 부팅해 Flyway 마이그레이션(V1~V4) 적용 + Hibernate ddl-auto=validate 가
  * 스키마와 일치하는지 검증한다. RBAC 시드까지 정상 동작하는지 확인한다.
  *
  * Docker 가 없는 환경에서는 자동으로 스킵된다(disabledWithoutDocker).
