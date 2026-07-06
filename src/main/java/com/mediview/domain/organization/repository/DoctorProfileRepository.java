@@ -27,4 +27,14 @@ public interface DoctorProfileRepository extends JpaRepository<DoctorProfile, Lo
     List<DoctorProfile> findBookable(
             @Param("status") DoctorVerificationStatus status,
             @Param("orgStatus") OrganizationStatus orgStatus);
+
+    /**
+     * 관리자용 의료진 목록. status 가 null 이면 전체, 아니면 해당 검증 상태만.
+     */
+    @Query("select dp from DoctorProfile dp " +
+            "join fetch dp.organization " +
+            "join fetch dp.user " +
+            "where (:status is null or dp.verificationStatus = :status) " +
+            "order by dp.id desc")
+    List<DoctorProfile> findForAdmin(@Param("status") DoctorVerificationStatus status);
 }

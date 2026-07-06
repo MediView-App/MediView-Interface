@@ -26,4 +26,8 @@ public interface OrganizationService {
     DoctorProfileResponse verifyDoctor(Long doctorProfileId);
 
     DoctorProfileResponse rejectDoctor(Long doctorProfileId);
+
+    /** 관리자용 의료진 목록(검증 상태 필터, null 이면 전체). */
+    java.util.List<com.mediview.domain.organization.dto.AdminDoctorResponse> listDoctorsForAdmin(
+            com.mediview.domain.enums.DoctorVerificationStatus status);
 }

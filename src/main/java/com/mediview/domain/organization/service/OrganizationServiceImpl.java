@@ -11,6 +11,8 @@ import com.mediview.domain.organization.entity.Organization;
 import com.mediview.domain.organization.repository.DoctorProfileRepository;
 import com.mediview.domain.organization.repository.OrganizationRepository;
 import com.mediview.domain.user.entity.User;
+import com.mediview.domain.user.entity.UserProfile;
+import com.mediview.domain.user.repository.UserProfileRepository;
 import com.mediview.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +31,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final OrganizationRepository organizationRepository;
     private final DoctorProfileRepository doctorProfileRepository;
     private final UserRepository userRepository;
+    private final UserProfileRepository userProfileRepository;
 
     @Override
     @Transactional
@@ -128,6 +133,29 @@ public class OrganizationServiceImpl implements OrganizationService {
         dp.setVerifiedAt(null);
         doctorProfileRepository.save(dp);
         return toDoctorResponse(dp);
+    }
+
+    @Override
+    public List<AdminDoctorResponse> listDoctorsForAdmin(DoctorVerificationStatus status) {
+        List<DoctorProfile> profiles = doctorProfileRepository.findForAdmin(status);
+
+        List<Long> userIds = profiles.stream().map(dp -> dp.getUser().getId()).distinct().toList();
+        Map<Long, String> nameByUserId = userProfileRepository.findByUserIdIn(userIds).stream()
+                .collect(Collectors.toMap(up -> up.getUser().getId(), UserProfile::getName, (a, b) -> a));
+
+        return profiles.stream()
+                .map(dp -> AdminDoctorResponse.builder()
+                        .id(dp.getId())
+                        .userId(dp.getUser().getId())
+                        .name(nameByUserId.get(dp.getUser().getId()))
+                        .email(dp.getUser().getEmail())
+                        .specialty(dp.getSpecialty())
+                        .organizationId(dp.getOrganization().getId())
+                        .organizationName(dp.getOrganization().getName())
+                        .organizationStatus(dp.getOrganization().getStatus())
+                        .verificationStatus(dp.getVerificationStatus())
+                        .build())
+                .toList();
     }
 
     private OrganizationResponse toResponse(Organization org) {

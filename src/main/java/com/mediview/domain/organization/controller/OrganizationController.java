@@ -1,6 +1,7 @@
 package com.mediview.domain.organization.controller;
 
 import com.mediview.domain.auditlog.Audited;
+import com.mediview.domain.enums.DoctorVerificationStatus;
 import com.mediview.domain.organization.dto.*;
 import com.mediview.domain.organization.service.OrganizationService;
 import com.mediview.domain.response.ApiResponse;
@@ -69,6 +70,21 @@ public class OrganizationController {
     }
 
     // ---- 승인 워크플로 ------------------------------------------------------
+
+    @GetMapping("/doctors")
+    @Operation(summary = "List doctors for verification")
+    @PreAuthorize("hasAuthority('" + Permissions.ORG_APPROVE + "')")
+    public ResponseEntity<ApiResponse<List<AdminDoctorResponse>>> listDoctors(
+            @RequestParam(required = false) DoctorVerificationStatus status) {
+        List<AdminDoctorResponse> result = organizationService.listDoctorsForAdmin(status);
+        return ResponseEntity.ok(
+                ApiResponse.<List<AdminDoctorResponse>>builder()
+                        .statusCode(HttpStatus.OK.value())
+                        .message("Doctors retrieved")
+                        .data(result)
+                        .build()
+        );
+    }
 
     @PostMapping("/{id}/approve")
     @Operation(summary = "Approve organization")

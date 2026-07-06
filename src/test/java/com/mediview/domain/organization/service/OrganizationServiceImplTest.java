@@ -7,6 +7,8 @@ import com.mediview.domain.organization.entity.Organization;
 import com.mediview.domain.organization.repository.DoctorProfileRepository;
 import com.mediview.domain.organization.repository.OrganizationRepository;
 import com.mediview.domain.user.entity.User;
+import com.mediview.domain.user.entity.UserProfile;
+import com.mediview.domain.user.repository.UserProfileRepository;
 import com.mediview.domain.user.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +27,7 @@ class OrganizationServiceImplTest {
     @Mock private OrganizationRepository organizationRepository;
     @Mock private DoctorProfileRepository doctorProfileRepository;
     @Mock private UserRepository userRepository;
+    @Mock private UserProfileRepository userProfileRepository;
 
     private OrganizationServiceImpl service;
     private AutoCloseable mocks;
@@ -32,7 +35,8 @@ class OrganizationServiceImplTest {
     @BeforeEach
     void setUp() {
         mocks = MockitoAnnotations.openMocks(this);
-        service = new OrganizationServiceImpl(organizationRepository, doctorProfileRepository, userRepository);
+        service = new OrganizationServiceImpl(
+                organizationRepository, doctorProfileRepository, userRepository, userProfileRepository);
         when(organizationRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(doctorProfileRepository.save(any())).thenAnswer(i -> i.getArgument(0));
     }
@@ -84,5 +88,22 @@ class OrganizationServiceImplTest {
         var res = service.rejectDoctor(5L);
         assertThat(res.getVerificationStatus()).isEqualTo(DoctorVerificationStatus.REJECTED);
         assertThat(res.getVerifiedAt()).isNull();
+    }
+
+    @Test
+    void listDoctorsForAdmin_mapsNameEmailAndStatus() {
+        when(doctorProfileRepository.findForAdmin(DoctorVerificationStatus.PENDING))
+                .thenReturn(java.util.List.of(profile()));
+        User u = User.builder().email("doc@test.com").build();
+        u.setId(9L);
+        when(userProfileRepository.findByUserIdIn(any()))
+                .thenReturn(java.util.List.of(UserProfile.builder().user(u).name("김의사").build()));
+
+        var res = service.listDoctorsForAdmin(DoctorVerificationStatus.PENDING);
+
+        assertThat(res).hasSize(1);
+        assertThat(res.get(0).getName()).isEqualTo("김의사");
+        assertThat(res.get(0).getEmail()).isEqualTo("doc@test.com");
+        assertThat(res.get(0).getVerificationStatus()).isEqualTo(DoctorVerificationStatus.PENDING);
     }
 }
