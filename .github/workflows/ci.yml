@@ -10,6 +10,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   backend:
     name: Backend (Gradle · Testcontainers)
@@ -26,7 +30,10 @@ jobs:
           java-version: "21"
           cache: gradle
       - name: Run tests (JUnit + MariaDB Testcontainers)
-        run: ./gradlew test --no-daemon
+        run: |
+          chmod +x gradlew
+          sed -i 's/\r$//' gradlew
+          ./gradlew test --no-daemon
       - name: Upload test report
         if: always()
         uses: actions/upload-artifact@v4
@@ -34,51 +41,33 @@ jobs:
           name: backend-test-report
           path: build/reports/tests/test
 
-  landing:
-    name: Landing (Next.js build)
+  images:
+    name: Build & push images (GHCR)
+    needs: backend
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: landing
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Lowercase owner
+        run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v3
         with:
-          node-version: "20"
-          cache: npm
-          cache-dependency-path: landing/package-lock.json
-      - run: npm ci
-      - run: npm run build
-
-  admin:
-    name: Admin (Next.js build)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: admin
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Backend image (Spring Boot)
+        uses: docker/build-push-action@v6
         with:
-          node-version: "20"
-          cache: npm
-          cache-dependency-path: admin/package-lock.json
-      - run: npm ci
-      - run: npm run build
-
-  mobile:
-    name: Mobile (typecheck · web export)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: mobile
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ env.OWNER }}/mediview-backend:latest
+            ghcr.io/${{ env.OWNER }}/mediview-backend:${{ github.sha }}
+      - name: AI orchestrator image (FastAPI)
+        uses: docker/build-push-action@v6
         with:
-          node-version: "20"
-          cache: npm
-          cache-dependency-path: mobile/package-lock.json
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npx expo export --platform web
+          context: ./ai-orchestrator
+          push: true
+          tags: |
+            ghcr.io/${{ env.OWNER }}/mediview-ai:latest
+            ghcr.io/${{ env.OWNER }}/mediview-ai:${{ github.sha }}
