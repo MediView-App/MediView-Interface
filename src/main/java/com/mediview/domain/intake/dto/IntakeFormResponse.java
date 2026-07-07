@@ -13,5 +13,7 @@ public class IntakeFormResponse {
     private Long appointmentId;
     private String rawText;
     private String structuredJson;
+    private String aiSummary;
+    private String triage;
     private LocalDateTime submittedAt;
 }

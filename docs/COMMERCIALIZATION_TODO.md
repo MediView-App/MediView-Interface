@@ -67,11 +67,15 @@
   - seam: `WebSocketConfig`에 `QueueWebSocketHandler`(`/ws/queue/{appointmentId}`) 추가 + 상태 변경 시 발행. 기존 `ChatWebSocketHandler`/티켓 구조 재사용 가능.
 - **작업량**: 중. 폴링으로도 상용 가능하므로 우선순위 낮음.
 
-### 8. AI 사전문진 · 트리아지 🔴
-- **현재**: `ai-orchestrator`(Python RAG/chromadb) 존재하나 **본 흐름과 미연동**.
-- **필요**: AI 오케스트레이터 **배포**(서비스 URL) + API 계약. 사전 문진 답변 → 증상 요약/트리아지 → 의사에게 제공.
-- **코드 seam**: 신규 `IntakeSummarizer` 인터페이스(Mock/HTTP 어댑터, `KycProvider`·`PaymentGateway`와 동일 패턴). 앱 `intake/[id]` 수집 데이터 저장 + 의사 큐에 요약 노출.
-- **작업량**: 중. 서비스 배포가 선행.
+### 8. AI 사전문진 · 트리아지 🟡 (seam 구축 완료)
+- **현재**: **문진 → 요약/트리아지 → 의사 대기열 노출**까지 코드로 완성. 기본 요약기는 규칙 기반 스텁(`HeuristicIntakeSummarizer`)이 동작한다. `ai-orchestrator`(Python RAG)는 아직 미연동.
+- **필요**: AI 오케스트레이터 **배포**(서비스 URL) + API 계약. 그 HTTP 어댑터를 `IntakeSummarizer` 빈으로 등록하면 `@ConditionalOnMissingBean` 규칙에 의해 스텁을 자동 대체.
+- **코드 seam**:
+  - 인터페이스 `src/main/java/com/mediview/domain/intake/service/IntakeSummarizer.java`
+  - 기본 스텁 `HeuristicIntakeSummarizer` + 등록 `IntakeConfig`(`@ConditionalOnMissingBean`) → `AiIntakeSummarizer`(HTTP) 추가 시 우선
+  - 저장/노출: `IntakeServiceImpl`(요약 생성), `IntakeForm.aiSummary/triage`, `DoctorQueueItem.chiefComplaint/triage`
+  - 앱: `mobile/api/intake.ts`(제출), `mobile/app/intake/[id].tsx`, `mobile/components/DoctorHome.tsx`(트리아지 배지)
+- **작업량**: 소. AI 서비스 배포 후 HTTP 어댑터 1개.
 
 ---
 
@@ -107,7 +111,7 @@
 | SMS 발송 | 🔴 | 발신번호 등록 + 게이트웨이 |
 | 푸시 발송 | 🟢 | EAS 빌드 |
 | 실시간 큐 push | 🟡 | (선택) WS 브로드캐스트 구축 |
-| AI 사전문진 | 🔴 | AI 서비스 배포 |
+| AI 사전문진 | 🟡 | (seam 완료) AI 서비스 배포 후 HTTP 어댑터 1개 |
 | 관측성·CS | 🔴 | 인프라·계정 |
 
 **원칙**: 보안·규제·PG·인증은 모두 어댑터(interface + `@Profile`) 뒤에 있어, 운영 전환은 *구현 교체와 환경변수 주입*으로 끝나도록 설계되어 있다.

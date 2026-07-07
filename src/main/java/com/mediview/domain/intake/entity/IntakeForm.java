@@ -29,5 +29,12 @@ public class IntakeForm extends BaseEntity {
     @Column(columnDefinition = "JSON")
     private String structuredJson;
 
+    /** 요약기(AI/휴리스틱)가 생성한 의료진용 한 줄 요약. */
+    @Column(columnDefinition = "TEXT")
+    private String aiSummary;
+
+    /** 트리아지 수준: LOW / MEDIUM / HIGH */
+    private String triage;
+
     private LocalDateTime submittedAt;
 }

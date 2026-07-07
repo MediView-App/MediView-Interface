@@ -38,6 +38,7 @@ class AppointmentGuardTest {
     @Mock private com.mediview.domain.user.repository.UserProfileRepository userProfileRepository;
     @Mock private OrganizationRepository organizationRepository;
     @Mock private DoctorProfileRepository doctorProfileRepository;
+    @Mock private com.mediview.domain.intake.repository.IntakeFormRepository intakeFormRepository;
 
     private AppointmentServiceImpl service;
     private AutoCloseable mocks;
@@ -46,7 +47,7 @@ class AppointmentGuardTest {
     void setUp() {
         mocks = MockitoAnnotations.openMocks(this);
         service = new AppointmentServiceImpl(appointmentRepository, userRepository, userProfileRepository,
-                organizationRepository, doctorProfileRepository, new AccessGuard());
+                organizationRepository, doctorProfileRepository, intakeFormRepository, new AccessGuard());
 
         User patient = user(1L, UserRole.PATIENT);
         User doctor = user(2L, UserRole.DOCTOR);

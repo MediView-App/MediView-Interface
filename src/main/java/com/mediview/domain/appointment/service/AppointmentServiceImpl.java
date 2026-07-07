@@ -45,6 +45,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final UserProfileRepository userProfileRepository;
     private final OrganizationRepository organizationRepository;
     private final DoctorProfileRepository doctorProfileRepository;
+    private final com.mediview.domain.intake.repository.IntakeFormRepository intakeFormRepository;
     private final AccessGuard accessGuard;
 
     @Override
@@ -124,14 +125,26 @@ public class AppointmentServiceImpl implements AppointmentService {
                 : userProfileRepository.findByUserIdIn(patientIds).stream()
                 .collect(Collectors.toMap(up -> up.getUser().getId(), UserProfile::getName, (a, b) -> a));
 
+        // 예약별 최신 문진 요약(있으면). 진료 참여자인 담당의만 이 목록을 받으므로 노출 가능하다.
+        List<Long> apptIds = queue.stream().map(Appointment::getId).toList();
+        Map<Long, com.mediview.domain.intake.entity.IntakeForm> intakeByAppt = apptIds.isEmpty() ? Map.of()
+                : intakeFormRepository.findByAppointmentIdIn(apptIds).stream()
+                .collect(Collectors.toMap(f -> f.getAppointment().getId(), f -> f,
+                        (a, b) -> a.getId() >= b.getId() ? a : b));
+
         return queue.stream()
-                .map(a -> DoctorQueueItem.builder()
-                        .appointmentId(a.getId())
-                        .patientName(mask(nameByUserId.get(a.getPatient().getId())))
-                        .status(a.getStatus())
-                        .scheduledAt(a.getScheduledAt())
-                        .queueOrder(a.getQueueOrder())
-                        .build())
+                .map(a -> {
+                    var intake = intakeByAppt.get(a.getId());
+                    return DoctorQueueItem.builder()
+                            .appointmentId(a.getId())
+                            .patientName(mask(nameByUserId.get(a.getPatient().getId())))
+                            .status(a.getStatus())
+                            .scheduledAt(a.getScheduledAt())
+                            .queueOrder(a.getQueueOrder())
+                            .chiefComplaint(intake != null ? intake.getAiSummary() : null)
+                            .triage(intake != null ? intake.getTriage() : null)
+                            .build();
+                })
                 .toList();
     }
 
