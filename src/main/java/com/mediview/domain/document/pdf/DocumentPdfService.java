@@ -50,6 +50,7 @@ public class DocumentPdfService {
     private final ITemplateEngine templateEngine;
     private final ObjectMapper objectMapper;
     private final HtmlToPdf htmlToPdf;
+    private final com.mediview.domain.document.service.DocumentVerificationService verificationService;
 
     /** 문서 종류별 서식 템플릿(classpath:/templates/) 매핑. */
     private String templateFor(DocumentType type) {
@@ -112,6 +113,12 @@ public class DocumentPdfService {
         ctx.setVariable("orgAddress", org != null && org.getAddress() != null ? org.getAddress() : "-");
         ctx.setVariable("orgPhone", org != null && org.getPhone() != null ? org.getPhone() : "-");
         ctx.setVariable("orgBizNo", org != null ? org.getBizNo() : "-");
+
+        // 진위확인 QR (공개 검증 URL 인코딩)
+        String verifyUrl = verificationService.verifyUrl(doc.getId());
+        ctx.setVariable("verifyUrl", verifyUrl);
+        ctx.setVariable("verifyCode", verificationService.codeFor(doc.getId()));
+        ctx.setVariable("qr", QrCodes.pngDataUri(verifyUrl, 140));
 
         // 본문 상세: JSON 이면 구조화 데이터로, 아니면 일반 텍스트로.
         Map<String, Object> content = parseContent(doc.getContent());

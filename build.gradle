@@ -52,6 +52,9 @@ dependencies {
     implementation 'com.openhtmltopdf:openhtmltopdf-slf4j:1.0.10'
     // Thymeleaf 출력(HTML)을 관대하게 파싱해 W3C DOM 으로 변환(openhtmltopdf 입력용)
     implementation 'org.jsoup:jsoup:1.18.1'
+    // 문서 진위확인 QR 코드 생성
+    implementation 'com.google.zxing:core:3.5.3'
+    implementation 'com.google.zxing:javase:3.5.3'
 
     compileOnly 'org.projectlombok:lombok'
     developmentOnly 'org.springframework.boot:spring-boot-devtools'

@@ -52,6 +52,20 @@
     </tr>
   </table>
 
+  <table style="margin-top: 24px; width: 100%; border-collapse: collapse;">
+    <tr>
+      <td style="width: 120px; vertical-align: top;">
+        <img th:src="${qr}" style="width: 100px; height: 100px;" alt="verify"/>
+      </td>
+      <td style="vertical-align: top; font-size: 9pt; color: #6a7880; line-height: 1.6;">
+        <span style="font-weight: 700; color: #14181b;">진위확인</span><br/>
+        QR 코드를 스캔하거나 아래 주소에서 발급 진위를 확인할 수 있습니다.<br/>
+        <span th:text="${verifyUrl}">https://app.mediview.example.com/verify</span><br/>
+        검증코드: <span th:text="${verifyCode}">0000</span>
+      </td>
+    </tr>
+  </table>
+
   <div class="foot">
     본 문서는 MediView 전자문서 시스템으로 발급되었습니다. 진위 확인은 발급 의료기관 또는 MediView 앱에서 가능합니다.
   </div>

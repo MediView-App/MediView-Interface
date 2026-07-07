@@ -48,6 +48,11 @@ class DocumentTemplateRenderTest {
         ctx.setVariable("orgPhone", "02-000-0000");
         ctx.setVariable("orgBizNo", "123-45-67890");
         ctx.setVariable("rawText", null);
+        // 진위확인 QR(실제 data URI 로 img 렌더링 경로까지 검증)
+        String verifyUrl = "https://app.mediview.example.com/verify?doc=1&code=abcdef0123456789abcd";
+        ctx.setVariable("verifyUrl", verifyUrl);
+        ctx.setVariable("verifyCode", "abcdef0123456789abcd");
+        ctx.setVariable("qr", QrCodes.pngDataUri(verifyUrl, 120));
         return ctx;
     }
 
