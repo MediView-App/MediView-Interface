@@ -3,6 +3,7 @@ package com.mediview.domain.appointment.service;
 import com.mediview.domain.appointment.dto.AppointmentCreateRequest;
 import com.mediview.domain.appointment.dto.AppointmentResponse;
 import com.mediview.domain.appointment.dto.DoctorQueueItem;
+import com.mediview.domain.appointment.dto.QueueStatusResponse;
 import com.mediview.domain.enums.AppointmentStatus;
 
 import java.util.List;
@@ -17,4 +18,7 @@ public interface AppointmentService {
 
     /** 담당 의료인의 오늘 진료 대기열(완료·취소 제외, 환자명 마스킹). */
     List<DoctorQueueItem> getDoctorQueue(String doctorEmail);
+
+    /** 특정 예약의 대기열 상태(내 순번). 진료 참여자만 조회 가능. */
+    QueueStatusResponse getQueueStatus(Long appointmentId);
 }

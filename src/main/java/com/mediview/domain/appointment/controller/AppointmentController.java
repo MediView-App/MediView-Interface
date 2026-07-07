@@ -3,6 +3,7 @@ package com.mediview.domain.appointment.controller;
 import com.mediview.domain.appointment.dto.AppointmentCreateRequest;
 import com.mediview.domain.appointment.dto.AppointmentResponse;
 import com.mediview.domain.appointment.dto.DoctorQueueItem;
+import com.mediview.domain.appointment.dto.QueueStatusResponse;
 import com.mediview.domain.appointment.service.AppointmentService;
 import com.mediview.domain.auditlog.Audited;
 import com.mediview.domain.enums.AppointmentStatus;
@@ -68,6 +69,19 @@ public class AppointmentController {
                 ApiResponse.<List<DoctorQueueItem>>builder()
                         .statusCode(HttpStatus.OK.value())
                         .message("Doctor queue retrieved")
+                        .data(result)
+                        .build()
+        );
+    }
+
+    @GetMapping("/{id}/queue-status")
+    @Operation(summary = "Get my queue position for an appointment")
+    public ResponseEntity<ApiResponse<QueueStatusResponse>> queueStatus(@PathVariable Long id) {
+        QueueStatusResponse result = appointmentService.getQueueStatus(id);
+        return ResponseEntity.ok(
+                ApiResponse.<QueueStatusResponse>builder()
+                        .statusCode(HttpStatus.OK.value())
+                        .message("Queue status retrieved")
                         .data(result)
                         .build()
         );

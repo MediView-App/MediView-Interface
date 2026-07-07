@@ -3,6 +3,7 @@ package com.mediview.domain.appointment.service;
 import com.mediview.domain.appointment.dto.AppointmentCreateRequest;
 import com.mediview.domain.appointment.dto.AppointmentResponse;
 import com.mediview.domain.appointment.dto.DoctorQueueItem;
+import com.mediview.domain.appointment.dto.QueueStatusResponse;
 import com.mediview.domain.appointment.entity.Appointment;
 import com.mediview.domain.appointment.repository.AppointmentRepository;
 import com.mediview.domain.enums.AppointmentStatus;
@@ -132,6 +133,40 @@ public class AppointmentServiceImpl implements AppointmentService {
                         .queueOrder(a.getQueueOrder())
                         .build())
                 .toList();
+    }
+
+    @Override
+    public QueueStatusResponse getQueueStatus(Long appointmentId) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new NotFoundException("Appointment not found: " + appointmentId));
+        accessGuard.assertAppointmentParticipant(appointment);
+
+        AppointmentStatus status = appointment.getStatus();
+        int position;
+        if (status == AppointmentStatus.IN_PROGRESS) {
+            position = 0;
+        } else if (!ACTIVE_QUEUE.contains(status)) {
+            position = -1; // 종료/취소
+        } else {
+            Integer myOrder = appointment.getQueueOrder();
+            position = (int) appointmentRepository.findByDoctorId(appointment.getDoctor().getId()).stream()
+                    .filter(a -> !a.getId().equals(appointment.getId()))
+                    .filter(a -> ACTIVE_QUEUE.contains(a.getStatus()))
+                    .filter(a -> {
+                        if (a.getStatus() == AppointmentStatus.IN_PROGRESS) {
+                            return true; // 진행 중인 진료는 항상 내 앞
+                        }
+                        Integer o = a.getQueueOrder();
+                        return myOrder != null && o != null && o < myOrder;
+                    })
+                    .count();
+        }
+
+        return QueueStatusResponse.builder()
+                .appointmentId(appointment.getId())
+                .status(status)
+                .position(position)
+                .build();
     }
 
     private String mask(String name) {
