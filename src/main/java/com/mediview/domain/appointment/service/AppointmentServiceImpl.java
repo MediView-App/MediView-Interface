@@ -46,6 +46,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final OrganizationRepository organizationRepository;
     private final DoctorProfileRepository doctorProfileRepository;
     private final com.mediview.domain.intake.repository.IntakeFormRepository intakeFormRepository;
+    private final org.springframework.context.ApplicationEventPublisher eventPublisher;
     private final AccessGuard accessGuard;
 
     @Override
@@ -90,6 +91,10 @@ public class AppointmentServiceImpl implements AppointmentService {
                 .queueOrder(queueOrder)
                 .build();
         appointmentRepository.save(appointment);
+
+        // 대기열이 바뀌었으니 해당 의료인의 대기 화면들에 실시간 반영.
+        eventPublisher.publishEvent(
+                new com.mediview.domain.appointment.event.QueueChangedEvent(doctor.getId()));
 
         return toResponse(appointment);
     }
@@ -153,7 +158,19 @@ public class AppointmentServiceImpl implements AppointmentService {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new NotFoundException("Appointment not found: " + appointmentId));
         accessGuard.assertAppointmentParticipant(appointment);
+        return toQueueStatus(appointment);
+    }
 
+    @Override
+    @Transactional(readOnly = true)
+    public QueueStatusResponse queuePosition(Long appointmentId) {
+        // WebSocket 핸들러 전용: 핸드셰이크에서 참여자 검증이 끝난 뒤 호출된다(별도 SecurityContext 없음).
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new NotFoundException("Appointment not found: " + appointmentId));
+        return toQueueStatus(appointment);
+    }
+
+    private QueueStatusResponse toQueueStatus(Appointment appointment) {
         AppointmentStatus status = appointment.getStatus();
         int position;
         if (status == AppointmentStatus.IN_PROGRESS) {

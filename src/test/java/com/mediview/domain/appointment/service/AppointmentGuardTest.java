@@ -39,6 +39,7 @@ class AppointmentGuardTest {
     @Mock private OrganizationRepository organizationRepository;
     @Mock private DoctorProfileRepository doctorProfileRepository;
     @Mock private com.mediview.domain.intake.repository.IntakeFormRepository intakeFormRepository;
+    @Mock private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     private AppointmentServiceImpl service;
     private AutoCloseable mocks;
@@ -47,7 +48,8 @@ class AppointmentGuardTest {
     void setUp() {
         mocks = MockitoAnnotations.openMocks(this);
         service = new AppointmentServiceImpl(appointmentRepository, userRepository, userProfileRepository,
-                organizationRepository, doctorProfileRepository, intakeFormRepository, new AccessGuard());
+                organizationRepository, doctorProfileRepository, intakeFormRepository, eventPublisher,
+                new AccessGuard());
 
         User patient = user(1L, UserRole.PATIENT);
         User doctor = user(2L, UserRole.DOCTOR);

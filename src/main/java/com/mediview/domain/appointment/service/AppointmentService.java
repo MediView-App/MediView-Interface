@@ -21,4 +21,7 @@ public interface AppointmentService {
 
     /** 특정 예약의 대기열 상태(내 순번). 진료 참여자만 조회 가능. */
     QueueStatusResponse getQueueStatus(Long appointmentId);
+
+    /** 내부용(WebSocket): 접근 제어 없이 순번만 계산. 핸드셰이크에서 참여자 검증 후 사용. */
+    QueueStatusResponse queuePosition(Long appointmentId);
 }

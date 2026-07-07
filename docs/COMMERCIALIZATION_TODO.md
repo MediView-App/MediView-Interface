@@ -61,11 +61,10 @@
 - **필요**: **EAS 프로젝트** 생성 + **개발/프로덕션 빌드**(실기기). Expo Push 자체는 별도 키 불필요.
   - seam: `mobile/lib/push.ts`(`getExpoPushTokenAsync`에 `projectId` 필요), `app.json` EAS 설정.
 
-### 7. 실시간 대기열 — WebSocket push 승격 🟡
-- **현재**: 대기실이 `GET /api/appointments/{id}/queue-status`를 **5초 폴링**(실제 순번). 동작함.
-- **필요(선택 개선)**: 예약 상태 변경 시 **push**하려면 이벤트 브로드캐스트 인프라 필요.
-  - seam: `WebSocketConfig`에 `QueueWebSocketHandler`(`/ws/queue/{appointmentId}`) 추가 + 상태 변경 시 발행. 기존 `ChatWebSocketHandler`/티켓 구조 재사용 가능.
-- **작업량**: 중. 폴링으로도 상용 가능하므로 우선순위 낮음.
+### 7. 실시간 대기열 — WebSocket push 🟢 (완료)
+- **현재**: `QueueWebSocketHandler`(`/ws/queue/{appointmentId}`)가 접속 즉시 + 대기열 변경 시 순번을 **push**한다. 대기실은 WS 구독, 실패 시 폴링으로 폴백.
+- **동작**: 예약 생성·진료 시작(createSession)·종료(endSession) 시 `QueueChangedEvent` 발행 → 핸들러가 해당 의료인의 대기 방들에 재전송(`@TransactionalEventListener` AFTER_COMMIT).
+- **비고**: 현재 in-process 이벤트라 **단일 인스턴스** 기준. 다중 인스턴스 확장 시 Redis Pub/Sub 등 외부 브로커로 이벤트를 분산해야 한다(인프라).
 
 ### 8. AI 사전문진 · 트리아지 🟡 (seam 구축 완료)
 - **현재**: **문진 → 요약/트리아지 → 의사 대기열 노출**까지 코드로 완성. 기본 요약기는 규칙 기반 스텁(`HeuristicIntakeSummarizer`)이 동작한다. `ai-orchestrator`(Python RAG)는 아직 미연동.
@@ -110,7 +109,7 @@
 | 이메일 발송 | 🟢 | SMTP 계정만 |
 | SMS 발송 | 🔴 | 발신번호 등록 + 게이트웨이 |
 | 푸시 발송 | 🟢 | EAS 빌드 |
-| 실시간 큐 push | 🟡 | (선택) WS 브로드캐스트 구축 |
+| 실시간 큐 push | 🟢 | (완료) 다중 인스턴스 시 Redis Pub/Sub |
 | AI 사전문진 | 🟡 | (seam 완료) AI 서비스 배포 후 HTTP 어댑터 1개 |
 | 관측성·CS | 🔴 | 인프라·계정 |
 

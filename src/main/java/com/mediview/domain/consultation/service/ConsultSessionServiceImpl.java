@@ -36,7 +36,13 @@ public class ConsultSessionServiceImpl implements ConsultSessionService {
     private final ConsultMessageRepository consultMessageRepository;
     private final AppointmentRepository appointmentRepository;
     private final UserProfileRepository userProfileRepository;
+    private final org.springframework.context.ApplicationEventPublisher eventPublisher;
     private final AccessGuard accessGuard;
+
+    private void publishQueueChanged(Appointment appointment) {
+        eventPublisher.publishEvent(
+                new com.mediview.domain.appointment.event.QueueChangedEvent(appointment.getDoctor().getId()));
+    }
 
     @Override
     @Transactional
@@ -62,6 +68,7 @@ public class ConsultSessionServiceImpl implements ConsultSessionService {
                 .build();
         consultSessionRepository.save(session);
 
+        publishQueueChanged(appointment);
         return toResponse(session);
     }
 
@@ -93,6 +100,7 @@ public class ConsultSessionServiceImpl implements ConsultSessionService {
         appointment.setStatus(AppointmentStatus.COMPLETED);
         appointmentRepository.save(appointment);
 
+        publishQueueChanged(appointment);
         return toResponse(session);
     }
 
