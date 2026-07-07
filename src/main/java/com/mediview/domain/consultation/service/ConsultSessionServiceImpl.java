@@ -2,21 +2,30 @@ package com.mediview.domain.consultation.service;
 
 import com.mediview.domain.appointment.entity.Appointment;
 import com.mediview.domain.appointment.repository.AppointmentRepository;
+import com.mediview.domain.consultation.dto.ConsultMessageResponse;
 import com.mediview.domain.consultation.dto.ConsultSessionCreateRequest;
 import com.mediview.domain.consultation.dto.ConsultSessionResponse;
+import com.mediview.domain.consultation.entity.ConsultMessage;
 import com.mediview.domain.consultation.entity.ConsultSession;
+import com.mediview.domain.consultation.repository.ConsultMessageRepository;
 import com.mediview.domain.consultation.repository.ConsultSessionRepository;
 import com.mediview.domain.enums.AppointmentStatus;
+import com.mediview.domain.enums.ConsultChannel;
 import com.mediview.domain.enums.ConsultStatus;
 import com.mediview.domain.exception.BadRequestException;
 import com.mediview.domain.exception.NotFoundException;
+import com.mediview.domain.user.entity.UserProfile;
+import com.mediview.domain.user.repository.UserProfileRepository;
 import com.mediview.global.security.access.AccessGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -24,7 +33,9 @@ import java.util.UUID;
 public class ConsultSessionServiceImpl implements ConsultSessionService {
 
     private final ConsultSessionRepository consultSessionRepository;
+    private final ConsultMessageRepository consultMessageRepository;
     private final AppointmentRepository appointmentRepository;
+    private final UserProfileRepository userProfileRepository;
     private final AccessGuard accessGuard;
 
     @Override
@@ -83,6 +94,56 @@ public class ConsultSessionServiceImpl implements ConsultSessionService {
         appointmentRepository.save(appointment);
 
         return toResponse(session);
+    }
+
+    @Override
+    @Transactional
+    public ConsultSessionResponse getOrCreateByAppointment(Long appointmentId, ConsultChannel channel) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new NotFoundException("Appointment not found"));
+        accessGuard.assertAppointmentParticipant(appointment);
+
+        ConsultSession session = consultSessionRepository.findByAppointmentId(appointmentId)
+                .orElseGet(() -> {
+                    ConsultSession created = ConsultSession.builder()
+                            .appointment(appointment)
+                            .channel(channel)
+                            .status(ConsultStatus.IN_PROGRESS)
+                            .startedAt(LocalDateTime.now())
+                            .webrtcRoomId(UUID.randomUUID().toString())
+                            .build();
+                    return consultSessionRepository.save(created);
+                });
+        return toResponse(session);
+    }
+
+    @Override
+    public List<ConsultMessageResponse> getMessages(Long sessionId) {
+        ConsultSession session = consultSessionRepository.findById(sessionId)
+                .orElseThrow(() -> new NotFoundException("Session not found: " + sessionId));
+        accessGuard.assertAppointmentParticipant(session.getAppointment());
+
+        List<ConsultMessage> messages = consultMessageRepository.findBySessionIdOrderByCreatedAtAsc(sessionId);
+
+        // 발신자 이름은 UserProfile 에서 배치 조회(N+1 방지)
+        List<Long> senderIds = messages.stream()
+                .map(m -> m.getSender().getId())
+                .distinct()
+                .toList();
+        Map<Long, String> nameByUserId = senderIds.isEmpty() ? Map.of()
+                : userProfileRepository.findByUserIdIn(senderIds).stream()
+                .collect(Collectors.toMap(up -> up.getUser().getId(), UserProfile::getName, (a, b) -> a));
+
+        return messages.stream()
+                .map(m -> ConsultMessageResponse.builder()
+                        .id(m.getId())
+                        .senderId(m.getSender().getId())
+                        .senderName(nameByUserId.get(m.getSender().getId()))
+                        .msgType(m.getMsgType())
+                        .content(m.getContent())
+                        .createdAt(m.getCreatedAt())
+                        .build())
+                .toList();
     }
 
     private ConsultSessionResponse toResponse(ConsultSession s) {
