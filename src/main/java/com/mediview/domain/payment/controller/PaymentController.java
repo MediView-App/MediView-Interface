@@ -2,6 +2,7 @@ package com.mediview.domain.payment.controller;
 
 import com.mediview.domain.auditlog.Audited;
 import com.mediview.domain.payment.dto.*;
+import com.mediview.domain.payment.service.PaymentReceiptService;
 import com.mediview.domain.payment.service.PaymentService;
 import com.mediview.domain.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -9,9 +10,16 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.nio.charset.StandardCharsets;
 
 @RestController
 @RequestMapping("/api")
@@ -21,6 +29,7 @@ import org.springframework.web.bind.annotation.*;
 public class PaymentController {
 
     private final PaymentService paymentService;
+    private final PaymentReceiptService paymentReceiptService;
 
     @PostMapping("/payments/prepare")
     @Operation(summary = "Prepare payment")
@@ -64,5 +73,22 @@ public class PaymentController {
                         .data(result)
                         .build()
         );
+    }
+
+    @GetMapping("/payments/{id}/receipt")
+    @Operation(summary = "Download payment receipt PDF")
+    public ResponseEntity<Resource> receipt(@PathVariable Long id) {
+        PaymentReceiptService.RenderedReceipt receipt = paymentReceiptService.render(id);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename(receipt.fileName(), StandardCharsets.UTF_8)
+                .build());
+
+        return ResponseEntity.ok()
+                .headers(headers)
+                .contentType(MediaType.APPLICATION_PDF)
+                .contentLength(receipt.bytes().length)
+                .body(new ByteArrayResource(receipt.bytes()));
     }
 }

@@ -183,6 +183,8 @@ class PaymentServiceImplTest {
         Payment p = payment(1L, PaymentStatus.PAID, new BigDecimal("10000"), PATIENT_ID);
         when(paymentRepository.findById(1L)).thenReturn(java.util.Optional.of(p));
         when(refundRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentGateway.cancel(any(), any(), any()))
+                .thenReturn(new PaymentGateway.PgCancelResult(true));
 
         RefundRequest partial = new RefundRequest();
         partial.setPaymentId(1L);

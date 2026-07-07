@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <style>
+    @page { size: A4; margin: 18mm 16mm; }
+    * { font-family: "Nanum Gothic", sans-serif; box-sizing: border-box; }
+    body { margin: 0; color: #14181b; font-size: 11pt; line-height: 1.6; }
+    .title { text-align: center; font-size: 22pt; font-weight: 700; letter-spacing: 6px; margin: 0 0 4px; }
+    .subtitle { text-align: center; color: #6a7880; font-size: 9pt; margin: 0 0 18px; }
+    table.grid { width: 100%; border-collapse: collapse; }
+    table.grid th, table.grid td { border: 1px solid #b9c4ca; padding: 8px 10px; font-size: 10pt; vertical-align: top; }
+    table.grid th { background: #eef4f4; font-weight: 700; text-align: left; width: 22%; white-space: nowrap; }
+    td.amount { text-align: right; font-weight: 700; }
+    .total { margin-top: 14px; border: 2px solid #0d6b70; border-radius: 4px; padding: 14px 16px;
+             display: flex; align-items: center; justify-content: space-between; }
+    .total .l { font-size: 12pt; font-weight: 700; }
+    .total .v { font-size: 16pt; font-weight: 700; color: #0d6b70; }
+    .sign { margin-top: 26px; width: 100%; border-collapse: collapse; }
+    .sign td { font-size: 9.5pt; padding: 3px 0; }
+    .sign .lbl { color: #6a7880; width: 22%; }
+    .foot { margin-top: 26px; border-top: 1px solid #d7dee1; padding-top: 8px; font-size: 8pt; color: #98a5ac; text-align: center; }
+    .brand { color: #0d6b70; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <p class="title">영 수 증</p>
+  <p class="subtitle"><span class="brand">MediView</span> 비대면 진료비 영수증 · 번호 <span th:text="${receiptNo}">MV-R-2026-000001</span></p>
+
+  <table class="grid">
+    <tr>
+      <th>결제일시</th><td th:text="${paidAt}">2026-07-01 10:00</td>
+      <th>결제수단</th><td th:text="${method}">CARD</td>
+    </tr>
+    <tr>
+      <th>환자</th><td th:text="${patientName}">홍길동</td>
+      <th>담당의</th><td th:text="${doctorName}">김의사</td>
+    </tr>
+    <tr>
+      <th>승인번호</th><td colspan="3" th:text="${pgTxId}">imp_123456789</td>
+    </tr>
+    <tr>
+      <th>결제금액</th><td class="amount"><span th:text="${amount}">12,000</span> 원</td>
+      <th>환불금액</th><td class="amount"><span th:text="${refunded}">0</span> 원</td>
+    </tr>
+  </table>
+
+  <div class="total">
+    <span class="l">실 결제금액</span>
+    <span class="v"><span th:text="${netAmount}">12,000</span> 원</span>
+  </div>
+
+  <table class="sign">
+    <tr>
+      <td class="lbl">의료기관</td>
+      <td th:text="${orgName}">서울 메디뷰 의원</td>
+      <td style="text-align:right;">사업자등록번호: <span th:text="${orgBizNo}">000-00-00000</span></td>
+    </tr>
+    <tr>
+      <td class="lbl">주소</td>
+      <td colspan="2" th:text="${orgAddress}">서울시 …</td>
+    </tr>
+    <tr>
+      <td class="lbl">상태</td>
+      <td colspan="2" th:text="${status}">PAID</td>
+    </tr>
+  </table>
+
+  <div class="foot">
+    본 영수증은 MediView 전자문서 시스템으로 발급되었습니다. 세부 내역은 발급 의료기관에 문의하세요.
+  </div>
+</body>
+</html>

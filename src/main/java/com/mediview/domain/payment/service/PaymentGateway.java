@@ -19,6 +19,19 @@ public interface PaymentGateway {
      */
     PgVerificationResult verify(String pgTxId, BigDecimal expectedAmount);
 
+    /**
+     * PG 거래를 취소(환불)한다. 부분 환불은 amount 로 지정한다.
+     *
+     * @param pgTxId PG사 거래 ID
+     * @param amount 취소(환불) 금액
+     * @param reason 취소 사유
+     * @return 취소 결과
+     */
+    PgCancelResult cancel(String pgTxId, BigDecimal amount, String reason);
+
     record PgVerificationResult(boolean approved, BigDecimal approvedAmount) {
+    }
+
+    record PgCancelResult(boolean cancelled) {
     }
 }

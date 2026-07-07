@@ -32,4 +32,14 @@ public class MockPaymentGateway implements PaymentGateway {
         log.info("[MOCK] PG verify approved: pgTxId={}, amount={}", pgTxId, expectedAmount);
         return new PgVerificationResult(true, expectedAmount);
     }
+
+    @Override
+    public PgCancelResult cancel(String pgTxId, BigDecimal amount, String reason) {
+        if (!StringUtils.hasText(pgTxId)) {
+            log.warn("PG cancel rejected: empty pgTxId");
+            return new PgCancelResult(false);
+        }
+        log.info("[MOCK] PG cancel approved: pgTxId={}, amount={}, reason={}", pgTxId, amount, reason);
+        return new PgCancelResult(true);
+    }
 }

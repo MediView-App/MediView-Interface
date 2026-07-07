@@ -114,6 +114,13 @@ public class PaymentServiceImpl implements PaymentService {
                     "환불 금액이 잔여 환불 가능 금액(" + remaining + ")을 초과합니다.");
         }
 
+        // 실제 PG 취소를 먼저 수행하고, 성공했을 때에만 로컬 환불 이력을 기록한다.
+        PaymentGateway.PgCancelResult cancelResult =
+                paymentGateway.cancel(payment.getPgTxId(), amount, request.getReason());
+        if (cancelResult == null || !cancelResult.cancelled()) {
+            throw new BadRequestException("PG 결제 취소에 실패했습니다.");
+        }
+
         Refund refund = Refund.builder()
                 .payment(payment)
                 .amount(amount)
