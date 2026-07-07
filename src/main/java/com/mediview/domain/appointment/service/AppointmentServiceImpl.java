@@ -2,6 +2,7 @@ package com.mediview.domain.appointment.service;
 
 import com.mediview.domain.appointment.dto.AppointmentCreateRequest;
 import com.mediview.domain.appointment.dto.AppointmentResponse;
+import com.mediview.domain.appointment.dto.DoctorQueueItem;
 import com.mediview.domain.appointment.entity.Appointment;
 import com.mediview.domain.appointment.repository.AppointmentRepository;
 import com.mediview.domain.enums.AppointmentStatus;
@@ -15,21 +16,32 @@ import com.mediview.domain.organization.entity.Organization;
 import com.mediview.domain.organization.repository.DoctorProfileRepository;
 import com.mediview.domain.organization.repository.OrganizationRepository;
 import com.mediview.domain.user.entity.User;
+import com.mediview.domain.user.entity.UserProfile;
+import com.mediview.domain.user.repository.UserProfileRepository;
 import com.mediview.domain.user.repository.UserRepository;
 import com.mediview.global.security.access.AccessGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class AppointmentServiceImpl implements AppointmentService {
 
+    private static final Set<AppointmentStatus> ACTIVE_QUEUE = EnumSet.of(
+            AppointmentStatus.SCHEDULED, AppointmentStatus.WAITING, AppointmentStatus.IN_PROGRESS);
+
     private final AppointmentRepository appointmentRepository;
     private final UserRepository userRepository;
+    private final UserProfileRepository userProfileRepository;
     private final OrganizationRepository organizationRepository;
     private final DoctorProfileRepository doctorProfileRepository;
     private final AccessGuard accessGuard;
@@ -93,6 +105,43 @@ public class AppointmentServiceImpl implements AppointmentService {
         }
 
         return appointments.stream().map(this::toResponse).toList();
+    }
+
+    @Override
+    public List<DoctorQueueItem> getDoctorQueue(String doctorEmail) {
+        User doctor = userRepository.findByEmail(doctorEmail)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+
+        List<Appointment> queue = appointmentRepository.findByDoctorId(doctor.getId()).stream()
+                .filter(a -> ACTIVE_QUEUE.contains(a.getStatus()))
+                .sorted(Comparator.comparing(Appointment::getQueueOrder,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+
+        List<Long> patientIds = queue.stream().map(a -> a.getPatient().getId()).distinct().toList();
+        Map<Long, String> nameByUserId = patientIds.isEmpty() ? Map.of()
+                : userProfileRepository.findByUserIdIn(patientIds).stream()
+                .collect(Collectors.toMap(up -> up.getUser().getId(), UserProfile::getName, (a, b) -> a));
+
+        return queue.stream()
+                .map(a -> DoctorQueueItem.builder()
+                        .appointmentId(a.getId())
+                        .patientName(mask(nameByUserId.get(a.getPatient().getId())))
+                        .status(a.getStatus())
+                        .scheduledAt(a.getScheduledAt())
+                        .queueOrder(a.getQueueOrder())
+                        .build())
+                .toList();
+    }
+
+    private String mask(String name) {
+        if (name == null || name.isBlank()) {
+            return "환자";
+        }
+        if (name.length() <= 2) {
+            return name.charAt(0) + "*";
+        }
+        return name.charAt(0) + "*".repeat(name.length() - 2) + name.charAt(name.length() - 1);
     }
 
     @Override
