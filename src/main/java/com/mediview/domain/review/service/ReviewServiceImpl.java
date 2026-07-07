@@ -5,6 +5,7 @@ import com.mediview.domain.appointment.repository.AppointmentRepository;
 import com.mediview.domain.enums.AppointmentStatus;
 import com.mediview.domain.exception.BadRequestException;
 import com.mediview.domain.exception.NotFoundException;
+import com.mediview.domain.review.dto.AdminReviewResponse;
 import com.mediview.domain.review.dto.DoctorReviewSummary;
 import com.mediview.domain.review.dto.ReviewCreateRequest;
 import com.mediview.domain.review.dto.ReviewResponse;
@@ -79,6 +80,37 @@ public class ReviewServiceImpl implements ReviewService {
                 .count(reviews.size())
                 .reviews(items)
                 .build();
+    }
+
+    @Override
+    public List<AdminReviewResponse> getRecentReviews() {
+        List<Review> reviews = reviewRepository.findTop100ByOrderByCreatedAtDesc();
+
+        List<Long> userIds = reviews.stream()
+                .flatMap(r -> java.util.stream.Stream.of(r.getPatient().getId(), r.getDoctor().getId()))
+                .distinct().toList();
+        Map<Long, String> nameByUserId = userIds.isEmpty() ? Map.of()
+                : userProfileRepository.findByUserIdIn(userIds).stream()
+                .collect(Collectors.toMap(up -> up.getUser().getId(), UserProfile::getName, (a, b) -> a));
+
+        return reviews.stream()
+                .map(r -> AdminReviewResponse.builder()
+                        .id(r.getId())
+                        .rating(r.getRating())
+                        .comment(r.getComment())
+                        .doctorName(nameByUserId.get(r.getDoctor().getId()))
+                        .patientName(mask(nameByUserId.get(r.getPatient().getId())))
+                        .createdAt(r.getCreatedAt())
+                        .build())
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public void deleteReview(Long id) {
+        Review review = reviewRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Review not found: " + id));
+        reviewRepository.delete(review);
     }
 
     private ReviewResponse toResponse(Review r, String patientName) {

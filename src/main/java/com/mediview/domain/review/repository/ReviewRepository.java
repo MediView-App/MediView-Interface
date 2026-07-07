@@ -10,4 +10,6 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     boolean existsByAppointmentId(Long appointmentId);
 
     List<Review> findByDoctorIdOrderByCreatedAtDesc(Long doctorId);
+
+    List<Review> findTop100ByOrderByCreatedAtDesc();
 }
