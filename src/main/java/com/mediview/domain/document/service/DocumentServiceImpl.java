@@ -33,6 +33,7 @@ public class DocumentServiceImpl implements DocumentService {
     private final AppointmentRepository appointmentRepository;
     private final UserProfileRepository userProfileRepository;
     private final AccessGuard accessGuard;
+    private final com.mediview.domain.notification.service.PushDispatchService pushDispatchService;
 
     @Override
     @Transactional
@@ -90,7 +91,25 @@ public class DocumentServiceImpl implements DocumentService {
         doc.setIssuedAt(LocalDateTime.now());
         documentRepository.save(doc);
 
+        // 환자에게 문서 발급 알림(인앱 + 푸시).
+        Long patientId = doc.getAppointment().getPatient().getId();
+        pushDispatchService.notify(
+                patientId,
+                "새 의료 문서가 발급되었어요",
+                documentTypeLabel(doc.getType()) + "가 발급되었습니다. 서류함에서 확인·다운로드하세요.",
+                java.util.Map.of("documentId", doc.getId(), "type", doc.getType().name()));
+
         return toResponse(doc);
+    }
+
+    private String documentTypeLabel(com.mediview.domain.enums.DocumentType type) {
+        return switch (type) {
+            case PRESCRIPTION -> "처방전";
+            case MEDICAL_RECORD -> "진료내역서";
+            case OPINION -> "소견서";
+            case CONFIRMATION -> "진료확인서";
+            case SUMMARY -> "진료요약";
+        };
     }
 
     @Override

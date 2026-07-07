@@ -33,6 +33,7 @@ class DocumentServiceImplTest {
     @Mock private DocumentRepository documentRepository;
     @Mock private AppointmentRepository appointmentRepository;
     @Mock private UserProfileRepository userProfileRepository;
+    @Mock private com.mediview.domain.notification.service.PushDispatchService pushDispatchService;
 
     private DocumentServiceImpl service;
     private AutoCloseable mocks;
@@ -44,7 +45,8 @@ class DocumentServiceImplTest {
     void setUp() {
         mocks = MockitoAnnotations.openMocks(this);
         service = new DocumentServiceImpl(
-                documentRepository, appointmentRepository, userProfileRepository, new AccessGuard());
+                documentRepository, appointmentRepository, userProfileRepository, new AccessGuard(),
+                pushDispatchService);
         UserPrincipal principal = new UserPrincipal(PATIENT_ID, "p@test.com", UserRole.PATIENT);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));

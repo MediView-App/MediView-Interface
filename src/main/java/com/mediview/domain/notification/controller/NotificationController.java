@@ -1,11 +1,15 @@
 package com.mediview.domain.notification.controller;
 
 import com.mediview.domain.notification.dto.NotificationResponse;
+import com.mediview.domain.notification.dto.PushTokenRequest;
 import com.mediview.domain.notification.service.NotificationService;
+import com.mediview.domain.notification.service.PushDispatchService;
 import com.mediview.domain.response.ApiResponse;
+import com.mediview.global.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +27,7 @@ import java.util.List;
 public class NotificationController {
 
     private final NotificationService notificationService;
+    private final PushDispatchService pushDispatchService;
 
     @GetMapping
     @Operation(summary = "Get my notifications")
@@ -47,6 +52,19 @@ public class NotificationController {
                         .statusCode(HttpStatus.OK.value())
                         .message("Notification marked as read")
                         .data(result)
+                        .build()
+        );
+    }
+
+    @PostMapping("/push-token")
+    @Operation(summary = "Register a device push token (Expo)")
+    public ResponseEntity<ApiResponse<Void>> registerPushToken(
+            @Valid @RequestBody PushTokenRequest request) {
+        pushDispatchService.register(SecurityUtils.getCurrentUserId(), request.getToken(), request.getPlatform());
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .statusCode(HttpStatus.OK.value())
+                        .message("Push token registered")
                         .build()
         );
     }
