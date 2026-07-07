@@ -1,0 +1,113 @@
+# MediView 상용화 잔여 과제 (코드 외 · 외부 의존)
+
+이 문서는 **코드만으로는 완료할 수 없는** 항목을 정리한다. 각 기능은 이미 **연동 지점(seam)** 이
+코드에 준비되어 있으며, 외부 계약·키·인프라가 확보되면 해당 지점만 교체/설정하면 된다.
+
+> 상태 표기: 🟢 코드 준비 완료(설정/키만 필요) · 🟡 일부 구현(외부 연동 필요) · 🔴 신규 구축 필요
+> 우선순위: **P0** 법적/서비스 게이트 · **P1** 핵심 완성도 · **P2** 운영·확장
+
+---
+
+## P0 — 서비스 게이트 (없으면 상용 불가)
+
+### 1. 실명확인 (CI/DI) — 본인확인기관 연동 🟡
+- **현재**: 이메일 OTP 인증만 동작(`KycServiceImpl`). 실명·CI/DI 없음.
+- **필요**: 본인확인기관(NICE아이핀·KCB·PASS 등)과 **계약**, 연동 키, 콜백 URL.
+- **코드 seam**:
+  - 인터페이스 `src/main/java/com/mediview/domain/user/service/KycProvider.java`
+  - 개발 스텁 `MockKycProvider`(`@Profile("!prod")`) → 운영용 `NiceKycProvider`(`@Profile("prod")`) 추가
+- **작업량**: 기관 SDK/REST 연동 어댑터 1개 + 콜백 컨트롤러.
+
+### 2. 결제 실거래 — PG 가맹 + 앱 SDK 🟡
+- **현재**: 서버측 PortOne 어댑터(`PortOnePaymentGateway`, `@Profile("prod")`)와 승인/취소 검증 로직 완성. 데모는 시뮬레이션.
+- **필요**:
+  - PortOne(포트원) **가맹 계약** + `PORTONE_API_SECRET`(운영 환경변수)
+  - **앱에 PortOne 결제 SDK** 통합해 실제 결제 후 `pgTxId` 획득 → `POST /api/payments/confirm`
+- **코드 seam**:
+  - 백엔드: `src/main/java/com/mediview/domain/payment/service/PortOnePaymentGateway.java`, `application-prod.properties`(`payment.portone.*`)
+  - 앱: `mobile/api/payments.ts`(현재 `pgTxId`를 데모 생성) → SDK 결과로 대체
+- **작업량**: 앱 PG SDK 연동(네이티브 빌드 필요).
+
+### 3. 약국 연결 · 약 배송 — 사업자 제휴 🔴
+- **현재**: 앱 내 mock 약국 선택/전송 흐름(`mobile/app/pharmacy/[id].tsx`). 백엔드 없음.
+- **필요**: 약국 체인/전자처방 전달 **사업자 제휴**, 위치기반 약국검색 API, 배송 규제 조건 확인.
+- **코드 seam**: 신규 백엔드 도메인(`pharmacy`) + 전자처방 전송 어댑터. 앱은 mock 데이터만 실 API로 교체.
+- **작업량**: 신규 도메인 + 제휴 API 연동.
+
+### 4. 규제 문구 · 처방 제한 목록 — 법무/규제 검토 🟡
+- **현재**: 예시 문구(약관·개인정보·민감정보·비대면 고지, "법무검토 필요" 배너 표기), 처방 제한 성분은 **예시 키워드**.
+- **필요**:
+  - 약관/개인정보/민감정보/비대면 고지 **확정본**(법무 검토)
+  - 비대면 처방 제한 의약품 목록을 **식약처·복지부 고시** 기준으로 관리
+  - 비대면진료 **대상 질환/초·재진 범위**를 현행 고시에 맞춰 예약 흐름에 반영
+- **코드 seam**:
+  - 문구: `mobile/app/legal/[type].tsx`
+  - 처방 제한: `mobile/app/prescribe/[id].tsx`(`RESTRICTED_KEYWORDS`)
+  - 자격 판별: `mobile/app/eligibility/[id].tsx`
+- **작업량**: 콘텐츠 교체 + 제한 목록을 서버 관리(테이블/설정)로 승격 권장.
+
+---
+
+## P1 — 핵심 완성도
+
+### 5. 이메일 · SMS 실발송 🟢/🔴
+- **이메일** 🟢: `SmtpEmailSender`(`@Profile("prod")`) 완성. `MAIL_HOST/USERNAME/PASSWORD`만 주입(Gmail은 앱 비밀번호).
+  - seam: `src/main/java/com/mediview/domain/user/service/SmtpEmailSender.java`, `application-prod.properties`(`spring.mail.*`)
+- **SMS** 🔴: 미구현. 한국은 **발신번호 사전등록제**(사업자·통신가입 증빙) + SMS 게이트웨이(CoolSMS/알리고/NHN/SENS) 계약 필요.
+  - seam: `EmailSender` 패턴을 복제해 `SmsSender` 인터페이스 + prod 어댑터 추가.
+
+### 6. 푸시 알림 실발송 🟢
+- **현재**: `ExpoPushSender` + 토큰 등록/발송 로직 완성. Expo Go/웹/시뮬레이터에선 자동 skip.
+- **필요**: **EAS 프로젝트** 생성 + **개발/프로덕션 빌드**(실기기). Expo Push 자체는 별도 키 불필요.
+  - seam: `mobile/lib/push.ts`(`getExpoPushTokenAsync`에 `projectId` 필요), `app.json` EAS 설정.
+
+### 7. 실시간 대기열 — WebSocket push 승격 🟡
+- **현재**: 대기실이 `GET /api/appointments/{id}/queue-status`를 **5초 폴링**(실제 순번). 동작함.
+- **필요(선택 개선)**: 예약 상태 변경 시 **push**하려면 이벤트 브로드캐스트 인프라 필요.
+  - seam: `WebSocketConfig`에 `QueueWebSocketHandler`(`/ws/queue/{appointmentId}`) 추가 + 상태 변경 시 발행. 기존 `ChatWebSocketHandler`/티켓 구조 재사용 가능.
+- **작업량**: 중. 폴링으로도 상용 가능하므로 우선순위 낮음.
+
+### 8. AI 사전문진 · 트리아지 🔴
+- **현재**: `ai-orchestrator`(Python RAG/chromadb) 존재하나 **본 흐름과 미연동**.
+- **필요**: AI 오케스트레이터 **배포**(서비스 URL) + API 계약. 사전 문진 답변 → 증상 요약/트리아지 → 의사에게 제공.
+- **코드 seam**: 신규 `IntakeSummarizer` 인터페이스(Mock/HTTP 어댑터, `KycProvider`·`PaymentGateway`와 동일 패턴). 앱 `intake/[id]` 수집 데이터 저장 + 의사 큐에 요약 노출.
+- **작업량**: 중. 서비스 배포가 선행.
+
+---
+
+## P2 — 운영 · 배포 설정
+
+### 9. 운영 환경 시크릿 주입 🟢
+운영에서 반드시 환경변수로 주입(하드코딩 금지). 미주입 시 부팅 실패하도록 설계됨.
+- `JWT_SECRET`, `APP_ENCRYPTION_KEY`(AES-256), `DOCUMENT_VERIFY_SECRET`
+- `MAIL_USERNAME`/`MAIL_PASSWORD`, `PORTONE_API_SECRET`
+- `PUBLIC_BASE_URL`(문서 진위확인 QR가 가리키는 도메인), `cors.allowed-origin-patterns`(운영 도메인)
+- 참조: `src/main/resources/application-prod.properties`
+
+### 10. 프런트 배포 설정 🟢
+- 랜딩/관리자(Next.js): `NEXT_PUBLIC_API_URL`을 실 백엔드로. 진위확인 페이지는 `landing/app/verify`.
+- 앱(Expo): `app.json`의 `extra.apiUrl`/`extra.demoMode=false`, EAS 빌드.
+
+### 11. 관측성 · CS 운영 🔴
+- **현재**: actuator + 감사로그(`tbl_access_log`)만. 관리자 리뷰 모더레이션 존재.
+- **필요**: 에러 추적(Sentry 등), 결제/진료 실패 알람, 핵심 퍼널 지표, 관리자 CS 도구 확장(환불·분쟁·문의 처리).
+- **작업량**: 인프라 선택·계정 필요.
+
+---
+
+## 요약: "지금 코드로 가능 vs 외부 필요"
+
+| 항목 | 상태 | 다음 액션(코드 밖) |
+|---|---|---|
+| 실명확인 | 🟡 | 본인확인기관 계약 |
+| 결제 실거래 | 🟡 | PG 가맹 + 앱 SDK |
+| 약국/배송 | 🔴 | 사업자 제휴 |
+| 규제 문구·처방제한 | 🟡 | 법무·규제 검토, 고시 반영 |
+| 이메일 발송 | 🟢 | SMTP 계정만 |
+| SMS 발송 | 🔴 | 발신번호 등록 + 게이트웨이 |
+| 푸시 발송 | 🟢 | EAS 빌드 |
+| 실시간 큐 push | 🟡 | (선택) WS 브로드캐스트 구축 |
+| AI 사전문진 | 🔴 | AI 서비스 배포 |
+| 관측성·CS | 🔴 | 인프라·계정 |
+
+**원칙**: 보안·규제·PG·인증은 모두 어댑터(interface + `@Profile`) 뒤에 있어, 운영 전환은 *구현 교체와 환경변수 주입*으로 끝나도록 설계되어 있다.
