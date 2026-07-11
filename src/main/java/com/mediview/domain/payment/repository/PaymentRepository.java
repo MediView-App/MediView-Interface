@@ -14,6 +14,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     List<Payment> findByStatus(PaymentStatus status);
 
+    long countByStatus(PaymentStatus status);
+
     List<Payment> findByStatusIn(Collection<PaymentStatus> statuses);
 
     Optional<Payment> findByPgTxId(String pgTxId);
