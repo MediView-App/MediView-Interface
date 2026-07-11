@@ -27,6 +27,8 @@ repositories {
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    // Prometheus 스크레이프용 /actuator/prometheus 노출
+    implementation 'io.micrometer:micrometer-registry-prometheus'
     implementation 'org.springframework.boot:spring-boot-starter-mail'
 
     // DB 마이그레이션 (운영 스키마는 Flyway 가 소유, ddl-auto=validate)
