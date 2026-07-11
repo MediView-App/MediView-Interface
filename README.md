@@ -2,6 +2,9 @@
 
 비대면 진료 중계 플랫폼 — 환자와 의료기관(의사)을 안전하게 연결하는 텔레헬스 서비스
 
+> 📐 아키텍처: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (Mermaid) · [`docs/mediview-architecture.drawio`](docs/mediview-architecture.drawio) (Draw.io)
+> 배포/관측/알림/백업 인프라: [RosieOh/MediView-infra](https://github.com/RosieOh/MediView-infra)
+
 ## Tech Stack
 
 | 구분 | 기술 |
