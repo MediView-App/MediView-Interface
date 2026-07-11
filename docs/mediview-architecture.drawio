@@ -1,0 +1,79 @@
+<mxfile host="app.diagrams.net" agent="MediView" version="24.0.0">
+  <diagram name="MediView 배포 아키텍처" id="mediview-arch">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="lbl_client" value="Clients" style="text;html=1;fontStyle=1;fontSize=13;align=left;" vertex="1" parent="1"><mxGeometry x="40" y="80" width="120" height="20" as="geometry"/></mxCell>
+        <mxCell id="lbl_edge" value="Edge" style="text;html=1;fontStyle=1;fontSize=13;align=left;" vertex="1" parent="1"><mxGeometry x="300" y="80" width="120" height="20" as="geometry"/></mxCell>
+        <mxCell id="lbl_app" value="App" style="text;html=1;fontStyle=1;fontSize=13;align=left;" vertex="1" parent="1"><mxGeometry x="560" y="80" width="120" height="20" as="geometry"/></mxCell>
+        <mxCell id="lbl_data" value="Data" style="text;html=1;fontStyle=1;fontSize=13;align=left;" vertex="1" parent="1"><mxGeometry x="820" y="80" width="120" height="20" as="geometry"/></mxCell>
+        <mxCell id="lbl_ext" value="External" style="text;html=1;fontStyle=1;fontSize=13;align=left;" vertex="1" parent="1"><mxGeometry x="1080" y="80" width="120" height="20" as="geometry"/></mxCell>
+        <mxCell id="lbl_obs" value="Observability / Alerting" style="text;html=1;fontStyle=1;fontSize=13;align=left;" vertex="1" parent="1"><mxGeometry x="300" y="540" width="260" height="20" as="geometry"/></mxCell>
+        <mxCell id="lbl_cicd" value="CI/CD" style="text;html=1;fontStyle=1;fontSize=13;align=left;" vertex="1" parent="1"><mxGeometry x="560" y="10" width="120" height="20" as="geometry"/></mxCell>
+
+        <mxCell id="mobile" value="mobile&#10;Expo/RN" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="40" y="110" width="150" height="45" as="geometry"/></mxCell>
+        <mxCell id="admin" value="admin&#10;Next.js" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="40" y="170" width="150" height="45" as="geometry"/></mxCell>
+        <mxCell id="landing" value="landing&#10;Next.js" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="40" y="230" width="150" height="45" as="geometry"/></mxCell>
+
+        <mxCell id="nginx" value="nginx :443&#10;TLS 종료 · 라우팅" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="300" y="140" width="160" height="50" as="geometry"/></mxCell>
+        <mxCell id="certbot" value="certbot&#10;TLS 자동갱신" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="300" y="230" width="160" height="45" as="geometry"/></mxCell>
+        <mxCell id="coturn" value="coturn&#10;TURN/STUN (host net)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1"><mxGeometry x="300" y="330" width="160" height="50" as="geometry"/></mxCell>
+
+        <mxCell id="backend" value="backend :8080&#10;Spring Boot" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="560" y="110" width="160" height="50" as="geometry"/></mxCell>
+        <mxCell id="ai" value="ai :8001&#10;FastAPI (PII 마스킹)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="560" y="180" width="160" height="45" as="geometry"/></mxCell>
+        <mxCell id="landingSvc" value="landing :3000" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="560" y="245" width="160" height="40" as="geometry"/></mxCell>
+        <mxCell id="adminSvc" value="admin :3001" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="560" y="305" width="160" height="40" as="geometry"/></mxCell>
+
+        <mxCell id="mariadb" value="mariadb" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1"><mxGeometry x="820" y="130" width="150" height="60" as="geometry"/></mxCell>
+        <mxCell id="dbbackup" value="db-backup&#10;dump+보존" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1"><mxGeometry x="820" y="210" width="150" height="45" as="geometry"/></mxCell>
+        <mxCell id="offsite" value="offsite-backup&#10;rclone→S3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1"><mxGeometry x="820" y="275" width="150" height="45" as="geometry"/></mxCell>
+
+        <mxCell id="pg" value="PG · PortOne" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1"><mxGeometry x="1080" y="110" width="150" height="40" as="geometry"/></mxCell>
+        <mxCell id="smtp" value="SMTP · 이메일 OTP" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1"><mxGeometry x="1080" y="165" width="150" height="40" as="geometry"/></mxCell>
+        <mxCell id="llm" value="LLM · 외부" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1"><mxGeometry x="1080" y="220" width="150" height="40" as="geometry"/></mxCell>
+        <mxCell id="s3" value="S3 오프사이트" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1"><mxGeometry x="1080" y="280" width="150" height="55" as="geometry"/></mxCell>
+        <mxCell id="notify" value="Slack / 이메일" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1"><mxGeometry x="1080" y="620" width="150" height="40" as="geometry"/></mxCell>
+
+        <mxCell id="prom" value="Prometheus" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1"><mxGeometry x="300" y="570" width="140" height="40" as="geometry"/></mxCell>
+        <mxCell id="loki" value="Loki + Promtail" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1"><mxGeometry x="300" y="630" width="140" height="40" as="geometry"/></mxCell>
+        <mxCell id="blackbox" value="blackbox&#10;외부 프로빙" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1"><mxGeometry x="300" y="690" width="140" height="40" as="geometry"/></mxCell>
+        <mxCell id="grafana" value="Grafana&#10;대시보드" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1"><mxGeometry x="480" y="600" width="140" height="45" as="geometry"/></mxCell>
+        <mxCell id="alertmanager" value="Alertmanager&#10;억제·라우팅" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1"><mxGeometry x="660" y="600" width="150" height="45" as="geometry"/></mxCell>
+        <mxCell id="kuma" value="uptime-kuma&#10;상태페이지" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1"><mxGeometry x="480" y="690" width="140" height="40" as="geometry"/></mxCell>
+
+        <mxCell id="gha" value="GitHub Actions&#10;CI" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1"><mxGeometry x="560" y="30" width="150" height="40" as="geometry"/></mxCell>
+        <mxCell id="ghcr" value="GHCR&#10;이미지 레지스트리" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1"><mxGeometry x="820" y="20" width="150" height="55" as="geometry"/></mxCell>
+
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="mobile" target="nginx"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="admin" target="nginx"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="landing" target="nginx"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="/api,/ws" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="nginx" target="backend"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="nginx" target="landingSvc"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="nginx" target="adminSvc"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" value="grafana.*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;dashed=1;" edge="1" parent="1" source="nginx" target="grafana"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;dashed=1;" edge="1" parent="1" source="certbot" target="nginx"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="backend" target="ai"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="backend" target="mariadb"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="backend" target="pg"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="backend" target="smtp"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e13" value="PII 마스킹 후" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="ai" target="llm"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="dbbackup" target="mariadb"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="dbbackup" target="offsite"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e16" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="offsite" target="s3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e17" value="미디어" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=block;endArrow=block;dashed=1;" edge="1" parent="1" source="mobile" target="coturn"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e18" value="시그널링" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;dashed=1;" edge="1" parent="1" source="coturn" target="backend"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e19" value="/actuator" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;dashed=1;" edge="1" parent="1" source="backend" target="prom"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e20" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="blackbox" target="prom"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e21" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="prom" target="grafana"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e22" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="loki" target="grafana"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e23" value="규칙 위반" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="prom" target="alertmanager"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e24" value="에러 급증" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="loki" target="alertmanager"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e25" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="alertmanager" target="notify"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e26" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="gha" target="ghcr"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e27" value="deploy pull&amp;up" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;dashed=1;" edge="1" parent="1" source="ghcr" target="backend"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
