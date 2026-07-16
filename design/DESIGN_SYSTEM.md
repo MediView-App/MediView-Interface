@@ -1,9 +1,29 @@
-# MediView Design System — "Calm Care"
+# MediView Design System
+
+> ## ⚠️ 현재 적용 시스템: **JellySafe** (이 문서의 "Calm Care" 값은 대체됨)
+>
+> 앱·웹 모두 **JellySafe 디자인 시스템**(`mobile/design/`)으로 리스킨되었습니다.
+> 아래 "Calm Care"(teal/coral) 색상 값은 **더 이상 코드와 일치하지 않습니다** — 히스토리 참고용입니다.
+> 스케일(spacing 4px 그리드 · radius · elevation · 타입 역할)은 그대로 유효합니다.
+>
+> | 항목 | 현재 값 |
+> |---|---|
+> | Primary (brand) | **Blue `#256AF4`** (ramp 50 `#ECEFFE` → 900 `#03153A`) |
+> | Neutral | JellySafe Gray (0 `#FFFFFF` · 5 `#F9FAFB` · 10 `#EEEFF1` · 50 `#67717E` · 90 `#17191C`) |
+> | Status | safe `#228756` · caution `#C79F00` · critical `#DE122A` |
+> | Badge 레시피 | 배경 = 상태색 **-5 틴트**, 텍스트 = 상태색 **-50** (색만 쓰지 말고 라벨 병기) |
+> | Font | Pretendard · 자간 −0.025em · 역할별 굵기 |
+>
+> **단일 원본**: `mobile/design/references/tokens.md` (+ `typography.md`)
+> **구현체**: 앱 `mobile/theme/tokens.ts` · 웹 `landing/app/globals.css` = `admin/app/globals.css`
+
+---
+
+## (히스토리) 이전 컨셉 — "Calm Care"
 
 비대면 진료 플랫폼. 디자인 컨셉은 **차갑지 않은 의료**.
 임상적 신뢰(blue‑teal) · 사람을 향한 따뜻함(warm coral) · 깨끗한 여백(cool neutrals).
 
-이 문서는 웹(Next.js 랜딩)과 앱(Expo)이 **공유하는 단일 원본(single source of truth)** 이다.
 - 웹: `landing/app/globals.css` 의 CSS 변수 + Tailwind `@theme`
 - 앱: `mobile/theme/tokens.ts`
 
