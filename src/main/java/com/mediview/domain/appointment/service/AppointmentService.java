@@ -24,4 +24,10 @@ public interface AppointmentService {
 
     /** 내부용(WebSocket): 접근 제어 없이 순번만 계산. 핸드셰이크에서 참여자 검증 후 사용. */
     QueueStatusResponse queuePosition(Long appointmentId);
+
+    /** 예약 취소. 진료 참여자만, 아직 시작되지 않은 예약만 가능. */
+    AppointmentResponse cancelAppointment(Long appointmentId, String reason);
+
+    /** 예약 일시 변경. 진료 참여자만, 아직 시작되지 않은 예약만 가능. */
+    AppointmentResponse rescheduleAppointment(Long appointmentId, java.time.LocalDateTime scheduledAt);
 }

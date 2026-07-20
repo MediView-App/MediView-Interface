@@ -39,6 +39,7 @@ class AppointmentGuardTest {
     @Mock private OrganizationRepository organizationRepository;
     @Mock private DoctorProfileRepository doctorProfileRepository;
     @Mock private com.mediview.domain.intake.repository.IntakeFormRepository intakeFormRepository;
+    @Mock private com.mediview.domain.consultation.repository.ConsultSessionRepository consultSessionRepository;
     @Mock private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     private AppointmentServiceImpl service;
@@ -48,8 +49,8 @@ class AppointmentGuardTest {
     void setUp() {
         mocks = MockitoAnnotations.openMocks(this);
         service = new AppointmentServiceImpl(appointmentRepository, userRepository, userProfileRepository,
-                organizationRepository, doctorProfileRepository, intakeFormRepository, eventPublisher,
-                new AccessGuard());
+                organizationRepository, doctorProfileRepository, intakeFormRepository, consultSessionRepository,
+                eventPublisher, new AccessGuard());
 
         User patient = user(1L, UserRole.PATIENT);
         User doctor = user(2L, UserRole.DOCTOR);
@@ -60,7 +61,17 @@ class AppointmentGuardTest {
 
     @AfterEach
     void tearDown() throws Exception {
+        // 테스트 간 인증 상태가 새지 않도록 반드시 비운다.
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
         mocks.close();
+    }
+
+    /** 취소/변경은 AccessGuard 가 SecurityContext 의 사용자를 본다. */
+    private void authenticateAs(Long userId, UserRole role) {
+        var principal = new com.mediview.global.security.UserPrincipal(userId, "user@test.com", role);
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        principal, null, principal.getAuthorities()));
     }
 
     private User user(Long id, UserRole role) {
@@ -123,5 +134,81 @@ class AppointmentGuardTest {
         stubDoctorProfile(DoctorVerificationStatus.VERIFIED);
         var res = service.createAppointment("p@test.com", request());
         assertThat(res.getDoctorId()).isEqualTo(2L);
+    }
+
+    // ---- 취소 / 일정 변경 관문 -------------------------------------------------
+
+    /** 취소·변경 검증을 위한 예약 스텁(환자=1L 소유, 세션 없음). */
+    private com.mediview.domain.appointment.entity.Appointment stubAppointment(
+            com.mediview.domain.enums.AppointmentStatus status) {
+        var appt = com.mediview.domain.appointment.entity.Appointment.builder()
+                .patient(user(1L, UserRole.PATIENT))
+                .doctor(user(2L, UserRole.DOCTOR))
+                .organization(org(OrganizationStatus.APPROVED))
+                .type(AppointmentType.RESERVED)
+                .status(status)
+                .build();
+        appt.setId(10L);
+        when(appointmentRepository.findById(10L)).thenReturn(Optional.of(appt));
+        lenient().when(consultSessionRepository.findByAppointmentId(10L)).thenReturn(Optional.empty());
+        return appt;
+    }
+
+    @Test
+    void cancel_marksCancelled_whenNotStarted() {
+        authenticateAs(1L, UserRole.PATIENT);
+        var appt = stubAppointment(com.mediview.domain.enums.AppointmentStatus.SCHEDULED);
+        var res = service.cancelAppointment(10L, "일정이 생겼어요");
+        assertThat(res.getStatus()).isEqualTo(com.mediview.domain.enums.AppointmentStatus.CANCELLED);
+        assertThat(appt.getStatus()).isEqualTo(com.mediview.domain.enums.AppointmentStatus.CANCELLED);
+    }
+
+    @Test
+    void cancel_rejects_whenAlreadyCompleted() {
+        authenticateAs(1L, UserRole.PATIENT);
+        stubAppointment(com.mediview.domain.enums.AppointmentStatus.COMPLETED);
+        assertThatThrownBy(() -> service.cancelAppointment(10L, null))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void cancel_rejects_whenConsultAlreadyStarted() {
+        authenticateAs(1L, UserRole.PATIENT);
+        stubAppointment(com.mediview.domain.enums.AppointmentStatus.SCHEDULED);
+        // 세션이 이미 만들어졌다면(진료 시작) 되돌리지 않는다.
+        when(consultSessionRepository.findByAppointmentId(10L))
+                .thenReturn(Optional.of(com.mediview.domain.consultation.entity.ConsultSession.builder().build()));
+        assertThatThrownBy(() -> service.cancelAppointment(10L, null))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void cancel_rejects_whenNotParticipant() {
+        authenticateAs(99L, UserRole.PATIENT); // 제3자
+        stubAppointment(com.mediview.domain.enums.AppointmentStatus.SCHEDULED);
+        assertThatThrownBy(() -> service.cancelAppointment(10L, null))
+                .isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
+    void reschedule_setsNewTime_andClearsQueueOrder() {
+        authenticateAs(1L, UserRole.PATIENT);
+        var appt = stubAppointment(com.mediview.domain.enums.AppointmentStatus.WAITING);
+        appt.setQueueOrder(3);
+        var future = java.time.LocalDateTime.now().plusDays(1);
+
+        var res = service.rescheduleAppointment(10L, future);
+
+        assertThat(res.getScheduledAt()).isEqualTo(future);
+        assertThat(appt.getQueueOrder()).isNull();
+        assertThat(appt.getStatus()).isEqualTo(com.mediview.domain.enums.AppointmentStatus.SCHEDULED);
+    }
+
+    @Test
+    void reschedule_rejects_pastTime() {
+        authenticateAs(1L, UserRole.PATIENT);
+        assertThatThrownBy(() ->
+                service.rescheduleAppointment(10L, java.time.LocalDateTime.now().minusHours(1)))
+                .isInstanceOf(BadRequestException.class);
     }
 }

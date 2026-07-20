@@ -1,6 +1,7 @@
 package com.mediview.domain.appointment.controller;
 
 import com.mediview.domain.appointment.dto.AppointmentCreateRequest;
+import com.mediview.domain.appointment.dto.AppointmentRescheduleRequest;
 import com.mediview.domain.appointment.dto.AppointmentResponse;
 import com.mediview.domain.appointment.dto.DoctorQueueItem;
 import com.mediview.domain.appointment.dto.QueueStatusResponse;
@@ -69,6 +70,38 @@ public class AppointmentController {
                 ApiResponse.<List<DoctorQueueItem>>builder()
                         .statusCode(HttpStatus.OK.value())
                         .message("Doctor queue retrieved")
+                        .data(result)
+                        .build()
+        );
+    }
+
+    @PostMapping("/{id}/cancel")
+    @Operation(summary = "Cancel an appointment")
+    @Audited(action = "CANCEL_APPOINTMENT", targetType = "Appointment")
+    public ResponseEntity<ApiResponse<AppointmentResponse>> cancel(
+            @PathVariable Long id,
+            @RequestParam(required = false) String reason) {
+        AppointmentResponse result = appointmentService.cancelAppointment(id, reason);
+        return ResponseEntity.ok(
+                ApiResponse.<AppointmentResponse>builder()
+                        .statusCode(HttpStatus.OK.value())
+                        .message("Appointment cancelled")
+                        .data(result)
+                        .build()
+        );
+    }
+
+    @PostMapping("/{id}/reschedule")
+    @Operation(summary = "Reschedule an appointment")
+    @Audited(action = "RESCHEDULE_APPOINTMENT", targetType = "Appointment")
+    public ResponseEntity<ApiResponse<AppointmentResponse>> reschedule(
+            @PathVariable Long id,
+            @Valid @RequestBody AppointmentRescheduleRequest request) {
+        AppointmentResponse result = appointmentService.rescheduleAppointment(id, request.getScheduledAt());
+        return ResponseEntity.ok(
+                ApiResponse.<AppointmentResponse>builder()
+                        .statusCode(HttpStatus.OK.value())
+                        .message("Appointment rescheduled")
                         .data(result)
                         .build()
         );

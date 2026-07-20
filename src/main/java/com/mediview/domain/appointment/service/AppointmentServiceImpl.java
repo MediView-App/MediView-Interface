@@ -25,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
@@ -32,6 +33,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+@lombok.extern.slf4j.Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -46,6 +48,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final OrganizationRepository organizationRepository;
     private final DoctorProfileRepository doctorProfileRepository;
     private final com.mediview.domain.intake.repository.IntakeFormRepository intakeFormRepository;
+    private final com.mediview.domain.consultation.repository.ConsultSessionRepository consultSessionRepository;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
     private final AccessGuard accessGuard;
 
@@ -226,6 +229,69 @@ public class AppointmentServiceImpl implements AppointmentService {
         // IDOR 방지: 예약의 환자/담당의(또는 관리자)만 조회할 수 있다.
         accessGuard.assertAppointmentParticipant(appointment);
         return toResponse(appointment);
+    }
+
+    @Override
+    @Transactional
+    public AppointmentResponse cancelAppointment(Long appointmentId, String reason) {
+        Appointment appointment = loadCancellable(appointmentId);
+
+        appointment.setStatus(AppointmentStatus.CANCELLED);
+        appointmentRepository.save(appointment);
+
+        // 대기열이 당겨지므로 같은 의료인의 대기 화면들에 즉시 반영.
+        eventPublisher.publishEvent(
+                new com.mediview.domain.appointment.event.QueueChangedEvent(appointment.getDoctor().getId()));
+
+        log.info("Appointment cancelled: id={}, reason={}", appointmentId, reason);
+        return toResponse(appointment);
+    }
+
+    @Override
+    @Transactional
+    public AppointmentResponse rescheduleAppointment(Long appointmentId, LocalDateTime scheduledAt) {
+        if (scheduledAt == null) {
+            throw new BadRequestException("변경할 일시를 지정해 주세요.");
+        }
+        if (scheduledAt.isBefore(LocalDateTime.now())) {
+            throw new BadRequestException("과거 시각으로는 변경할 수 없습니다.");
+        }
+
+        Appointment appointment = loadCancellable(appointmentId);
+        appointment.setScheduledAt(scheduledAt);
+        // 대기(QUEUE)였더라도 시간을 지정하면 예약 진료로 전환한다.
+        appointment.setStatus(AppointmentStatus.SCHEDULED);
+        appointment.setQueueOrder(null);
+        appointmentRepository.save(appointment);
+
+        eventPublisher.publishEvent(
+                new com.mediview.domain.appointment.event.QueueChangedEvent(appointment.getDoctor().getId()));
+
+        return toResponse(appointment);
+    }
+
+    /** 취소/변경 공통 검증 — 참여자 여부 + 아직 진행되지 않았는지. */
+    private Appointment loadCancellable(Long appointmentId) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new NotFoundException("Appointment not found: " + appointmentId));
+
+        accessGuard.assertAppointmentParticipant(appointment);
+
+        AppointmentStatus status = appointment.getStatus();
+        if (status == AppointmentStatus.CANCELLED) {
+            throw new BadRequestException("이미 취소된 예약입니다.");
+        }
+        if (status == AppointmentStatus.COMPLETED) {
+            throw new BadRequestException("이미 완료된 진료는 변경할 수 없습니다.");
+        }
+        if (status == AppointmentStatus.IN_PROGRESS) {
+            throw new BadRequestException("진행 중인 진료는 변경할 수 없습니다.");
+        }
+        // 진료가 이미 시작되어 세션이 만들어졌다면 되돌리지 않는다.
+        if (consultSessionRepository.findByAppointmentId(appointmentId).isPresent()) {
+            throw new BadRequestException("이미 시작된 진료입니다.");
+        }
+        return appointment;
     }
 
     private AppointmentResponse toResponse(Appointment a) {
