@@ -111,7 +111,16 @@ public class AppointmentServiceImpl implements AppointmentService {
             appointments = appointmentRepository.findByPatientId(user.getId());
         }
 
-        return appointments.stream().map(this::toResponse).toList();
+        // 담당의 이름은 배치 조회(N+1 방지)
+        List<Long> doctorIds = appointments.stream()
+                .map(a -> a.getDoctor().getId()).distinct().toList();
+        Map<Long, String> nameByDoctorId = doctorIds.isEmpty() ? Map.of()
+                : userProfileRepository.findByUserIdIn(doctorIds).stream()
+                .collect(Collectors.toMap(up -> up.getUser().getId(), UserProfile::getName, (x, y) -> x));
+
+        return appointments.stream()
+                .map(a -> toResponse(a, nameByDoctorId.get(a.getDoctor().getId())))
+                .toList();
     }
 
     @Override
@@ -220,6 +229,15 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     private AppointmentResponse toResponse(Appointment a) {
+        String doctorName = userProfileRepository.findByUserId(a.getDoctor().getId())
+                .map(UserProfile::getName).orElse(null);
+        return toResponse(a, doctorName);
+    }
+
+    /** 목록용 — 이름을 미리 조회해 넘겨 N+1 을 피한다. */
+    private AppointmentResponse toResponse(Appointment a, String doctorName) {
+        String specialty = doctorProfileRepository.findByUserId(a.getDoctor().getId())
+                .map(DoctorProfile::getSpecialty).orElse(null);
         return AppointmentResponse.builder()
                 .id(a.getId())
                 .patientId(a.getPatient().getId())
@@ -230,6 +248,9 @@ public class AppointmentServiceImpl implements AppointmentService {
                 .scheduledAt(a.getScheduledAt())
                 .queueOrder(a.getQueueOrder())
                 .createdAt(a.getCreatedAt())
+                .doctorName(doctorName)
+                .specialty(specialty)
+                .organizationName(a.getOrganization().getName())
                 .build();
     }
 }

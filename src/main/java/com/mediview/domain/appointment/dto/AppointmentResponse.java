@@ -20,4 +20,9 @@ public class AppointmentResponse {
     private LocalDateTime scheduledAt;
     private Integer queueOrder;
     private LocalDateTime createdAt;
+
+    /** 표시용 — 클라이언트가 ID 로 다시 조회하지 않도록 함께 내려준다. */
+    private String doctorName;
+    private String specialty;
+    private String organizationName;
 }
