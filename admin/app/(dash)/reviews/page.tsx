@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Card, Spinner, Badge, Button, PageHeader, ErrorBox } from "@/components/ui";
+import { Card, SkeletonRows, EmptyState, Badge, Button, PageHeader, ErrorBox } from "@/components/ui";
 import type { AdminReview } from "@/lib/types";
 
 function Stars({ n }: { n: number }) {
@@ -47,9 +47,9 @@ export default function ReviewsPage() {
       <PageHeader title="리뷰 관리" subtitle="최근 진료 후기를 검토하고 부적절한 리뷰를 삭제합니다" />
 
       {!reviews ? (
-        <Spinner />
+        <SkeletonRows />
       ) : reviews.length === 0 ? (
-        <Card className="mt-4 p-10 text-center text-[14px] text-muted">등록된 리뷰가 없습니다.</Card>
+        <Card className="mt-4"><EmptyState title="등록된 리뷰가 없습니다" hint="환자가 진료 후 리뷰를 남기면 이곳에 표시됩니다." /></Card>
       ) : (
         <Card className="mt-4 overflow-hidden">
           <div className="divide-y divide-line">
