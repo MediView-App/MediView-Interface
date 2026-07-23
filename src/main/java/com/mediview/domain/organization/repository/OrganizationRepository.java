@@ -13,5 +13,7 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
 
     List<Organization> findByStatus(OrganizationStatus status);
 
+    long countByStatus(OrganizationStatus status);
+
     boolean existsByBizNo(String bizNo);
 }

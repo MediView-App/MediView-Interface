@@ -23,4 +23,8 @@ public class AdminOverviewResponse {
     private BigDecimal netRevenue;
 
     private long verifiedKyc;
+
+    /** 지금 관리자 조치가 필요한 승인 대기 건수 (대시보드 액션 큐). */
+    private long pendingOrganizations;
+    private long pendingDoctors;
 }

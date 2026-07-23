@@ -16,6 +16,8 @@ public interface DoctorProfileRepository extends JpaRepository<DoctorProfile, Lo
 
     List<DoctorProfile> findByOrganizationId(Long organizationId);
 
+    long countByVerificationStatus(DoctorVerificationStatus status);
+
     /**
      * 환자에게 노출 가능한 의료진: 면허 검증(VERIFIED) + 소속 기관 승인(APPROVED).
      * user/organization 을 함께 로딩해 N+1 을 피한다.

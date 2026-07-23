@@ -4,11 +4,15 @@ import com.mediview.domain.admin.dto.AdminOverviewResponse;
 import com.mediview.domain.admin.dto.PeriodReportResponse;
 import com.mediview.domain.appointment.repository.AppointmentRepository;
 import com.mediview.domain.enums.AppointmentStatus;
+import com.mediview.domain.enums.DoctorVerificationStatus;
 import com.mediview.domain.enums.KycStatus;
+import com.mediview.domain.enums.OrganizationStatus;
 import com.mediview.domain.enums.PaymentStatus;
 import com.mediview.domain.enums.UserRole;
 import com.mediview.domain.enums.UserStatus;
 import com.mediview.domain.payment.entity.Payment;
+import com.mediview.domain.organization.repository.DoctorProfileRepository;
+import com.mediview.domain.organization.repository.OrganizationRepository;
 import com.mediview.domain.payment.repository.PaymentRepository;
 import com.mediview.domain.user.repository.KycVerificationRepository;
 import com.mediview.domain.user.repository.UserRepository;
@@ -37,6 +41,8 @@ public class AdminStatsService {
     private final AppointmentRepository appointmentRepository;
     private final PaymentRepository paymentRepository;
     private final KycVerificationRepository kycRepository;
+    private final OrganizationRepository organizationRepository;
+    private final DoctorProfileRepository doctorProfileRepository;
 
     /** 전체(누적) 개요. */
     public AdminOverviewResponse overview() {
@@ -66,6 +72,8 @@ public class AdminStatsService {
                 .refundedAmount(agg.refunded())
                 .netRevenue(agg.net())
                 .verifiedKyc(kycRepository.countByStatus(KycStatus.VERIFIED))
+                .pendingOrganizations(organizationRepository.countByStatus(OrganizationStatus.PENDING))
+                .pendingDoctors(doctorProfileRepository.countByVerificationStatus(DoctorVerificationStatus.PENDING))
                 .build();
     }
 

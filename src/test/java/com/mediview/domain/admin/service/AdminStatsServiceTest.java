@@ -30,6 +30,8 @@ class AdminStatsServiceTest {
     @Mock private AppointmentRepository appointmentRepository;
     @Mock private PaymentRepository paymentRepository;
     @Mock private KycVerificationRepository kycRepository;
+    @Mock private com.mediview.domain.organization.repository.OrganizationRepository organizationRepository;
+    @Mock private com.mediview.domain.organization.repository.DoctorProfileRepository doctorProfileRepository;
 
     private AdminStatsService service;
     private AutoCloseable mocks;
@@ -37,7 +39,8 @@ class AdminStatsServiceTest {
     @BeforeEach
     void setUp() {
         mocks = MockitoAnnotations.openMocks(this);
-        service = new AdminStatsService(userRepository, appointmentRepository, paymentRepository, kycRepository);
+        service = new AdminStatsService(userRepository, appointmentRepository, paymentRepository,
+                kycRepository, organizationRepository, doctorProfileRepository);
     }
 
     @AfterEach
