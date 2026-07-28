@@ -77,7 +77,7 @@ dependencies {
 
     // 통합 테스트: 실제 MariaDB 컨테이너로 Flyway 마이그레이션·스키마 검증 (Docker 필요, CI 에서 실행)
     testImplementation 'org.springframework.boot:spring-boot-testcontainers'
-    testImplementation platform('org.testcontainers:testcontainers-bom:1.20.4')
+    testImplementation platform('org.testcontainers:testcontainers-bom:2.0.5')
     testImplementation 'org.testcontainers:junit-jupiter'
     testImplementation 'org.testcontainers:mariadb'
 
