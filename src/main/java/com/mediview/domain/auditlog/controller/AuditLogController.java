@@ -30,10 +30,13 @@ public class AuditLogController {
     @Operation(summary = "List audit logs (paged, newest first)")
     @PreAuthorize("hasAuthority('" + Permissions.AUDIT_READ + "')")
     public ResponseEntity<ApiResponse<PageResponse<AuditLogResponse>>> list(
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "false") boolean reasonOnly,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "30") int size) {
         int capped = Math.min(Math.max(size, 1), 100);
         Page<AuditLogResponse> result = auditLogService.getLogs(
+                q, reasonOnly,
                 PageRequest.of(Math.max(page, 0), capped, Sort.by(Sort.Direction.DESC, "createdAt")));
         return ResponseEntity.ok(
                 ApiResponse.<PageResponse<AuditLogResponse>>builder()

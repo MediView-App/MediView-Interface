@@ -48,11 +48,12 @@ public class OrganizationController {
     @GetMapping
     @Operation(summary = "List organizations (paged)")
     public ResponseEntity<ApiResponse<PageResponse<OrganizationResponse>>> list(
+            @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         int capped = Math.min(Math.max(size, 1), 100);
         Page<OrganizationResponse> result = organizationService.getOrganizations(
-                PageRequest.of(Math.max(page, 0), capped, Sort.by(Sort.Direction.DESC, "id")));
+                q, PageRequest.of(Math.max(page, 0), capped, Sort.by(Sort.Direction.DESC, "id")));
         return ResponseEntity.ok(
                 ApiResponse.<PageResponse<OrganizationResponse>>builder()
                         .statusCode(HttpStatus.OK.value())
@@ -84,11 +85,12 @@ public class OrganizationController {
     @PreAuthorize("hasAuthority('" + Permissions.ORG_APPROVE + "')")
     public ResponseEntity<ApiResponse<PageResponse<AdminDoctorResponse>>> listDoctors(
             @RequestParam(required = false) DoctorVerificationStatus status,
+            @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         int capped = Math.min(Math.max(size, 1), 100);
         Page<AdminDoctorResponse> result = organizationService.listDoctorsForAdmin(
-                status, PageRequest.of(Math.max(page, 0), capped, Sort.by(Sort.Direction.DESC, "id")));
+                status, q, PageRequest.of(Math.max(page, 0), capped, Sort.by(Sort.Direction.DESC, "id")));
         return ResponseEntity.ok(
                 ApiResponse.<PageResponse<AdminDoctorResponse>>builder()
                         .statusCode(HttpStatus.OK.value())

@@ -18,8 +18,8 @@ public interface ReviewService {
     /** 관리자: 최근 리뷰 목록(모더레이션). */
     List<AdminReviewResponse> getRecentReviews();
 
-    /** 관리자: 리뷰 목록(서버 페이지네이션, 최신순). */
-    Page<AdminReviewResponse> getReviews(Pageable pageable);
+    /** 관리자: 리뷰 목록(서버 페이지네이션 + 코멘트 검색 + 최대 평점 필터). */
+    Page<AdminReviewResponse> getReviews(String q, Integer maxRating, Pageable pageable);
 
     /** 관리자: 부적절 리뷰 삭제. */
     void deleteReview(Long id);

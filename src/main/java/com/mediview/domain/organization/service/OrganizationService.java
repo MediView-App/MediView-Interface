@@ -15,8 +15,8 @@ public interface OrganizationService {
 
     List<OrganizationResponse> getAllOrganizations();
 
-    /** 기관 목록(서버 페이지네이션). */
-    Page<OrganizationResponse> getOrganizations(Pageable pageable);
+    /** 기관 목록(서버 페이지네이션 + 검색). */
+    Page<OrganizationResponse> getOrganizations(String q, Pageable pageable);
 
     DoctorProfileResponse inviteDoctor(Long organizationId, DoctorInviteRequest request);
 
@@ -36,7 +36,7 @@ public interface OrganizationService {
     java.util.List<com.mediview.domain.organization.dto.AdminDoctorResponse> listDoctorsForAdmin(
             com.mediview.domain.enums.DoctorVerificationStatus status);
 
-    /** 관리자용 의료진 목록(서버 페이지네이션). */
+    /** 관리자용 의료진 목록(서버 페이지네이션 + 검색). */
     Page<com.mediview.domain.organization.dto.AdminDoctorResponse> listDoctorsForAdmin(
-            com.mediview.domain.enums.DoctorVerificationStatus status, Pageable pageable);
+            com.mediview.domain.enums.DoctorVerificationStatus status, String q, Pageable pageable);
 }

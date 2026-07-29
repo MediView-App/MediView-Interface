@@ -13,5 +13,5 @@ public interface AuditLogService {
 
     List<AuditLogResponse> getAllLogs();
 
-    Page<AuditLogResponse> getLogs(Pageable pageable);
+    Page<AuditLogResponse> getLogs(String q, boolean reasonOnly, Pageable pageable);
 }

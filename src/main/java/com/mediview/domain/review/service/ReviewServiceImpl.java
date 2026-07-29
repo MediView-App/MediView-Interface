@@ -91,8 +91,10 @@ public class ReviewServiceImpl implements ReviewService {
     }
 
     @Override
-    public Page<AdminReviewResponse> getReviews(Pageable pageable) {
-        Page<Review> page = reviewRepository.findAll(pageable);
+    public Page<AdminReviewResponse> getReviews(String q, Integer maxRating, Pageable pageable) {
+        String kw = (q != null && !q.isBlank()) ? q.trim() : null;
+        Integer max = (maxRating != null && maxRating >= 1 && maxRating <= 5) ? maxRating : null;
+        Page<Review> page = reviewRepository.searchForAdmin(kw, max, pageable);
         return new PageImpl<>(toAdminResponses(page.getContent()), pageable, page.getTotalElements());
     }
 

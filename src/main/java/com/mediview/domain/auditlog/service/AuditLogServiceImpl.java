@@ -43,8 +43,9 @@ public class AuditLogServiceImpl implements AuditLogService {
     }
 
     @Override
-    public Page<AuditLogResponse> getLogs(Pageable pageable) {
-        return auditLogRepository.findAll(pageable).map(this::toResponse);
+    public Page<AuditLogResponse> getLogs(String q, boolean reasonOnly, Pageable pageable) {
+        String kw = (q != null && !q.isBlank()) ? q.trim() : null;
+        return auditLogRepository.searchForAdmin(kw, reasonOnly, pageable).map(this::toResponse);
     }
 
     private AuditLogResponse toResponse(AuditLog log) {

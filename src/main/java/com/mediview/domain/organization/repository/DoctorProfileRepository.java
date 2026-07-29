@@ -42,12 +42,24 @@ public interface DoctorProfileRepository extends JpaRepository<DoctorProfile, Lo
             "order by dp.id desc")
     List<DoctorProfile> findForAdmin(@Param("status") DoctorVerificationStatus status);
 
-    /** 관리자 의료진 목록(서버 페이지네이션). ToOne fetch join 이라 페이지네이션 안전. */
+    /**
+     * 관리자 의료진 목록(서버 페이지네이션 + 검색). ToOne fetch join 이라 페이지네이션 안전.
+     * 검색은 이메일·전문과·기관명 부분일치(이름은 별도 테이블이라 제외).
+     */
     @Query(value = "select dp from DoctorProfile dp " +
             "join fetch dp.organization " +
             "join fetch dp.user " +
-            "where (:status is null or dp.verificationStatus = :status)",
+            "where (:status is null or dp.verificationStatus = :status) " +
+            "and (:q is null " +
+            "     or lower(dp.user.email) like lower(concat('%', :q, '%')) " +
+            "     or (dp.specialty is not null and lower(dp.specialty) like lower(concat('%', :q, '%'))) " +
+            "     or lower(dp.organization.name) like lower(concat('%', :q, '%')))",
             countQuery = "select count(dp) from DoctorProfile dp " +
-                    "where (:status is null or dp.verificationStatus = :status)")
-    Page<DoctorProfile> findForAdmin(@Param("status") DoctorVerificationStatus status, Pageable pageable);
+                    "where (:status is null or dp.verificationStatus = :status) " +
+                    "and (:q is null " +
+                    "     or lower(dp.user.email) like lower(concat('%', :q, '%')) " +
+                    "     or (dp.specialty is not null and lower(dp.specialty) like lower(concat('%', :q, '%'))) " +
+                    "     or lower(dp.organization.name) like lower(concat('%', :q, '%')))")
+    Page<DoctorProfile> findForAdmin(@Param("status") DoctorVerificationStatus status,
+                                     @Param("q") String q, Pageable pageable);
 }

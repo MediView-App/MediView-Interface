@@ -61,8 +61,9 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     @Override
-    public Page<OrganizationResponse> getOrganizations(org.springframework.data.domain.Pageable pageable) {
-        return organizationRepository.findAll(pageable).map(this::toResponse);
+    public Page<OrganizationResponse> getOrganizations(String q, org.springframework.data.domain.Pageable pageable) {
+        String kw = (q != null && !q.isBlank()) ? q.trim() : null;
+        return organizationRepository.searchForAdmin(kw, pageable).map(this::toResponse);
     }
 
     @Override
@@ -147,9 +148,10 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     @Override
-    public Page<AdminDoctorResponse> listDoctorsForAdmin(DoctorVerificationStatus status,
+    public Page<AdminDoctorResponse> listDoctorsForAdmin(DoctorVerificationStatus status, String q,
                                                          org.springframework.data.domain.Pageable pageable) {
-        Page<DoctorProfile> page = doctorProfileRepository.findForAdmin(status, pageable);
+        String kw = (q != null && !q.isBlank()) ? q.trim() : null;
+        Page<DoctorProfile> page = doctorProfileRepository.findForAdmin(status, kw, pageable);
         List<AdminDoctorResponse> mapped = toAdminDoctorResponses(page.getContent());
         return new org.springframework.data.domain.PageImpl<>(mapped, pageable, page.getTotalElements());
     }

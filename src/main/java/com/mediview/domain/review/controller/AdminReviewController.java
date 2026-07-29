@@ -31,10 +31,13 @@ public class AdminReviewController {
     @GetMapping
     @Operation(summary = "List reviews for moderation (paged, newest first)")
     public ResponseEntity<ApiResponse<PageResponse<AdminReviewResponse>>> recent(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Integer maxRating,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         int capped = Math.min(Math.max(size, 1), 100);
         Page<AdminReviewResponse> result = reviewService.getReviews(
+                q, maxRating,
                 PageRequest.of(Math.max(page, 0), capped, Sort.by(Sort.Direction.DESC, "createdAt")));
         return ResponseEntity.ok(
                 ApiResponse.<PageResponse<AdminReviewResponse>>builder()
