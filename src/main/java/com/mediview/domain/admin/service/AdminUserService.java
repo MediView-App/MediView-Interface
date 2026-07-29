@@ -8,6 +8,8 @@ import com.mediview.domain.user.entity.User;
 import com.mediview.domain.user.repository.RefreshTokenRepository;
 import com.mediview.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -37,6 +39,12 @@ public class AdminUserService {
             users = userRepository.findAll();
         }
         return users.stream().map(this::toResponse).toList();
+    }
+
+    /** 서버 페이지네이션 + 필터. 데이터가 늘어도 전체 로딩하지 않는다. */
+    public Page<AdminUserResponse> listUsers(UserRole role, UserStatus status, String email, Pageable pageable) {
+        String kw = StringUtils.hasText(email) ? email.trim() : null;
+        return userRepository.searchForAdmin(role, status, kw, pageable).map(this::toResponse);
     }
 
     @Transactional

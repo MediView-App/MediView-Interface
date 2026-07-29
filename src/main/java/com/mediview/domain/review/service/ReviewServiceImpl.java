@@ -15,6 +15,9 @@ import com.mediview.domain.user.entity.UserProfile;
 import com.mediview.domain.user.repository.UserProfileRepository;
 import com.mediview.global.security.access.AccessGuard;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -84,8 +87,17 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Override
     public List<AdminReviewResponse> getRecentReviews() {
-        List<Review> reviews = reviewRepository.findTop100ByOrderByCreatedAtDesc();
+        return toAdminResponses(reviewRepository.findTop100ByOrderByCreatedAtDesc());
+    }
 
+    @Override
+    public Page<AdminReviewResponse> getReviews(Pageable pageable) {
+        Page<Review> page = reviewRepository.findAll(pageable);
+        return new PageImpl<>(toAdminResponses(page.getContent()), pageable, page.getTotalElements());
+    }
+
+    /** 리뷰 목록을 관리자 응답으로 변환(작성자 이름 배치 조회 + 환자명 마스킹). */
+    private List<AdminReviewResponse> toAdminResponses(List<Review> reviews) {
         List<Long> userIds = reviews.stream()
                 .flatMap(r -> java.util.stream.Stream.of(r.getPatient().getId(), r.getDoctor().getId()))
                 .distinct().toList();

@@ -4,6 +4,8 @@ import com.mediview.domain.organization.dto.DoctorInviteRequest;
 import com.mediview.domain.organization.dto.DoctorProfileResponse;
 import com.mediview.domain.organization.dto.OrganizationCreateRequest;
 import com.mediview.domain.organization.dto.OrganizationResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -12,6 +14,9 @@ public interface OrganizationService {
     OrganizationResponse createOrganization(OrganizationCreateRequest request);
 
     List<OrganizationResponse> getAllOrganizations();
+
+    /** 기관 목록(서버 페이지네이션). */
+    Page<OrganizationResponse> getOrganizations(Pageable pageable);
 
     DoctorProfileResponse inviteDoctor(Long organizationId, DoctorInviteRequest request);
 
@@ -30,4 +35,8 @@ public interface OrganizationService {
     /** 관리자용 의료진 목록(검증 상태 필터, null 이면 전체). */
     java.util.List<com.mediview.domain.organization.dto.AdminDoctorResponse> listDoctorsForAdmin(
             com.mediview.domain.enums.DoctorVerificationStatus status);
+
+    /** 관리자용 의료진 목록(서버 페이지네이션). */
+    Page<com.mediview.domain.organization.dto.AdminDoctorResponse> listDoctorsForAdmin(
+            com.mediview.domain.enums.DoctorVerificationStatus status, Pageable pageable);
 }

@@ -15,6 +15,7 @@ import com.mediview.domain.user.entity.UserProfile;
 import com.mediview.domain.user.repository.UserProfileRepository;
 import com.mediview.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,6 +58,11 @@ public class OrganizationServiceImpl implements OrganizationService {
         return organizationRepository.findAll().stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @Override
+    public Page<OrganizationResponse> getOrganizations(org.springframework.data.domain.Pageable pageable) {
+        return organizationRepository.findAll(pageable).map(this::toResponse);
     }
 
     @Override
@@ -137,10 +143,22 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     @Override
     public List<AdminDoctorResponse> listDoctorsForAdmin(DoctorVerificationStatus status) {
-        List<DoctorProfile> profiles = doctorProfileRepository.findForAdmin(status);
+        return toAdminDoctorResponses(doctorProfileRepository.findForAdmin(status));
+    }
 
+    @Override
+    public Page<AdminDoctorResponse> listDoctorsForAdmin(DoctorVerificationStatus status,
+                                                         org.springframework.data.domain.Pageable pageable) {
+        Page<DoctorProfile> page = doctorProfileRepository.findForAdmin(status, pageable);
+        List<AdminDoctorResponse> mapped = toAdminDoctorResponses(page.getContent());
+        return new org.springframework.data.domain.PageImpl<>(mapped, pageable, page.getTotalElements());
+    }
+
+    /** 의료진 프로필을 관리자 응답으로 변환(이름 배치 조회). */
+    private List<AdminDoctorResponse> toAdminDoctorResponses(List<DoctorProfile> profiles) {
         List<Long> userIds = profiles.stream().map(dp -> dp.getUser().getId()).distinct().toList();
-        Map<Long, String> nameByUserId = userProfileRepository.findByUserIdIn(userIds).stream()
+        Map<Long, String> nameByUserId = userIds.isEmpty() ? Map.of()
+                : userProfileRepository.findByUserIdIn(userIds).stream()
                 .collect(Collectors.toMap(up -> up.getUser().getId(), UserProfile::getName, (a, b) -> a));
 
         return profiles.stream()

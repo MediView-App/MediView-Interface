@@ -1,6 +1,8 @@
 package com.mediview.domain.auditlog.service;
 
 import com.mediview.domain.auditlog.dto.AuditLogResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -10,4 +12,6 @@ public interface AuditLogService {
              String metadataJson, String reason);
 
     List<AuditLogResponse> getAllLogs();
+
+    Page<AuditLogResponse> getLogs(Pageable pageable);
 }

@@ -2,17 +2,19 @@ package com.mediview.domain.review.controller;
 
 import com.mediview.domain.auditlog.Audited;
 import com.mediview.domain.response.ApiResponse;
+import com.mediview.domain.response.PageResponse;
 import com.mediview.domain.review.dto.AdminReviewResponse;
 import com.mediview.domain.review.service.ReviewService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * 관리자 리뷰 모더레이션. /api/admin/** 는 SecurityConfig 에서 ADMIN 권한으로 제한된다.
@@ -27,22 +29,27 @@ public class AdminReviewController {
     private final ReviewService reviewService;
 
     @GetMapping
-    @Operation(summary = "List recent reviews for moderation")
-    public ResponseEntity<ApiResponse<List<AdminReviewResponse>>> recent() {
-        List<AdminReviewResponse> result = reviewService.getRecentReviews();
+    @Operation(summary = "List reviews for moderation (paged, newest first)")
+    public ResponseEntity<ApiResponse<PageResponse<AdminReviewResponse>>> recent(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        int capped = Math.min(Math.max(size, 1), 100);
+        Page<AdminReviewResponse> result = reviewService.getReviews(
+                PageRequest.of(Math.max(page, 0), capped, Sort.by(Sort.Direction.DESC, "createdAt")));
         return ResponseEntity.ok(
-                ApiResponse.<List<AdminReviewResponse>>builder()
+                ApiResponse.<PageResponse<AdminReviewResponse>>builder()
                         .statusCode(HttpStatus.OK.value())
                         .message("Reviews retrieved")
-                        .data(result)
+                        .data(PageResponse.of(result))
                         .build()
         );
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Delete an inappropriate review")
+    @Operation(summary = "Delete an inappropriate review", description = "reason(사유)은 감사 로그에 기록된다")
     @Audited(action = "DELETE_REVIEW", targetType = "Review")
-    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id,
+                                                    @RequestParam(required = false) String reason) {
         reviewService.deleteReview(id);
         return ResponseEntity.ok(
                 ApiResponse.<Void>builder()

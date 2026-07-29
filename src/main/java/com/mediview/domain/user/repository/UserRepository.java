@@ -1,8 +1,11 @@
 package com.mediview.domain.user.repository;
 
 import com.mediview.domain.enums.UserRole;
+import com.mediview.domain.enums.UserStatus;
 import com.mediview.domain.user.entity.User;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -22,6 +25,18 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findByStatus(com.mediview.domain.enums.UserStatus status);
 
     List<User> findByEmailContainingIgnoreCase(String email);
+
+    /** 관리자 사용자 검색 — 역할·상태·이메일(부분일치) 선택 필터 + 서버 페이지네이션. */
+    @Query("""
+            select u from User u
+            where (:role is null or u.role = :role)
+              and (:status is null or u.status = :status)
+              and (:email is null or lower(u.email) like lower(concat('%', :email, '%')))
+            """)
+    Page<User> searchForAdmin(@Param("role") UserRole role,
+                              @Param("status") UserStatus status,
+                              @Param("email") String email,
+                              Pageable pageable);
 
     long countByRole(UserRole role);
 

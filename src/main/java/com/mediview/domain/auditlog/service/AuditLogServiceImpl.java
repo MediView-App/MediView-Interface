@@ -4,6 +4,8 @@ import com.mediview.domain.auditlog.dto.AuditLogResponse;
 import com.mediview.domain.auditlog.entity.AuditLog;
 import com.mediview.domain.auditlog.repository.AuditLogRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +40,11 @@ public class AuditLogServiceImpl implements AuditLogService {
         return auditLogRepository.findAll().stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @Override
+    public Page<AuditLogResponse> getLogs(Pageable pageable) {
+        return auditLogRepository.findAll(pageable).map(this::toResponse);
     }
 
     private AuditLogResponse toResponse(AuditLog log) {

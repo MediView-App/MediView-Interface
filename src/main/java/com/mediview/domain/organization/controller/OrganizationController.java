@@ -5,12 +5,16 @@ import com.mediview.domain.enums.DoctorVerificationStatus;
 import com.mediview.domain.organization.dto.*;
 import com.mediview.domain.organization.service.OrganizationService;
 import com.mediview.domain.response.ApiResponse;
+import com.mediview.domain.response.PageResponse;
 import com.mediview.domain.user.rbac.Permissions;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -42,14 +46,18 @@ public class OrganizationController {
     }
 
     @GetMapping
-    @Operation(summary = "List all organizations")
-    public ResponseEntity<ApiResponse<List<OrganizationResponse>>> list() {
-        List<OrganizationResponse> result = organizationService.getAllOrganizations();
+    @Operation(summary = "List organizations (paged)")
+    public ResponseEntity<ApiResponse<PageResponse<OrganizationResponse>>> list(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        int capped = Math.min(Math.max(size, 1), 100);
+        Page<OrganizationResponse> result = organizationService.getOrganizations(
+                PageRequest.of(Math.max(page, 0), capped, Sort.by(Sort.Direction.DESC, "id")));
         return ResponseEntity.ok(
-                ApiResponse.<List<OrganizationResponse>>builder()
+                ApiResponse.<PageResponse<OrganizationResponse>>builder()
                         .statusCode(HttpStatus.OK.value())
                         .message("Organizations retrieved")
-                        .data(result)
+                        .data(PageResponse.of(result))
                         .build()
         );
     }
@@ -72,16 +80,20 @@ public class OrganizationController {
     // ---- 승인 워크플로 ------------------------------------------------------
 
     @GetMapping("/doctors")
-    @Operation(summary = "List doctors for verification")
+    @Operation(summary = "List doctors for verification (paged)")
     @PreAuthorize("hasAuthority('" + Permissions.ORG_APPROVE + "')")
-    public ResponseEntity<ApiResponse<List<AdminDoctorResponse>>> listDoctors(
-            @RequestParam(required = false) DoctorVerificationStatus status) {
-        List<AdminDoctorResponse> result = organizationService.listDoctorsForAdmin(status);
+    public ResponseEntity<ApiResponse<PageResponse<AdminDoctorResponse>>> listDoctors(
+            @RequestParam(required = false) DoctorVerificationStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        int capped = Math.min(Math.max(size, 1), 100);
+        Page<AdminDoctorResponse> result = organizationService.listDoctorsForAdmin(
+                status, PageRequest.of(Math.max(page, 0), capped, Sort.by(Sort.Direction.DESC, "id")));
         return ResponseEntity.ok(
-                ApiResponse.<List<AdminDoctorResponse>>builder()
+                ApiResponse.<PageResponse<AdminDoctorResponse>>builder()
                         .statusCode(HttpStatus.OK.value())
                         .message("Doctors retrieved")
-                        .data(result)
+                        .data(PageResponse.of(result))
                         .build()
         );
     }

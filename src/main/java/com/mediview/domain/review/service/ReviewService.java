@@ -4,6 +4,8 @@ import com.mediview.domain.review.dto.AdminReviewResponse;
 import com.mediview.domain.review.dto.DoctorReviewSummary;
 import com.mediview.domain.review.dto.ReviewCreateRequest;
 import com.mediview.domain.review.dto.ReviewResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -15,6 +17,9 @@ public interface ReviewService {
 
     /** 관리자: 최근 리뷰 목록(모더레이션). */
     List<AdminReviewResponse> getRecentReviews();
+
+    /** 관리자: 리뷰 목록(서버 페이지네이션, 최신순). */
+    Page<AdminReviewResponse> getReviews(Pageable pageable);
 
     /** 관리자: 부적절 리뷰 삭제. */
     void deleteReview(Long id);

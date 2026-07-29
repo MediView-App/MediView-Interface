@@ -3,6 +3,8 @@ package com.mediview.domain.organization.repository;
 import com.mediview.domain.enums.DoctorVerificationStatus;
 import com.mediview.domain.enums.OrganizationStatus;
 import com.mediview.domain.organization.entity.DoctorProfile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -39,4 +41,13 @@ public interface DoctorProfileRepository extends JpaRepository<DoctorProfile, Lo
             "where (:status is null or dp.verificationStatus = :status) " +
             "order by dp.id desc")
     List<DoctorProfile> findForAdmin(@Param("status") DoctorVerificationStatus status);
+
+    /** 관리자 의료진 목록(서버 페이지네이션). ToOne fetch join 이라 페이지네이션 안전. */
+    @Query(value = "select dp from DoctorProfile dp " +
+            "join fetch dp.organization " +
+            "join fetch dp.user " +
+            "where (:status is null or dp.verificationStatus = :status)",
+            countQuery = "select count(dp) from DoctorProfile dp " +
+                    "where (:status is null or dp.verificationStatus = :status)")
+    Page<DoctorProfile> findForAdmin(@Param("status") DoctorVerificationStatus status, Pageable pageable);
 }
