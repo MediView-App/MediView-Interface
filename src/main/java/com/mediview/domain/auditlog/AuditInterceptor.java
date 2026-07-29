@@ -48,7 +48,9 @@ public class AuditInterceptor implements HandlerInterceptor {
                     ? "SUCCESS"
                     : "FAILURE(status=" + response.getStatus() + ")";
 
-            auditLogService.log(actorId, audited.action(), audited.targetType(), targetId, ip, userAgent, result);
+            // 반려/정지 등 되돌리기 어려운 조치의 사유(reason 파라미터)를 감사 메타데이터에 남긴다.
+            String metadata = buildMetadata(result, request.getParameter("reason"));
+            auditLogService.log(actorId, audited.action(), audited.targetType(), targetId, ip, userAgent, metadata);
         } catch (Exception e) {
             // 감사 로그 적재 실패가 응답을 깨뜨리지 않도록 한다.
             log.error("Failed to write audit log for action={}: {}", audited.action(), e.getMessage());
@@ -67,7 +69,10 @@ public class AuditInterceptor implements HandlerInterceptor {
     private Long resolveTargetId(HttpServletRequest request) {
         Object attr = request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
         if (attr instanceof Map<?, ?> vars) {
-            Object id = ((Map<String, String>) vars).get("id");
+            Map<String, String> map = (Map<String, String>) vars;
+            // 엔드포인트에 따라 대상 식별자 이름이 다르다(id / profileId).
+            Object id = map.get("id");
+            if (id == null) id = map.get("profileId");
             if (id != null) {
                 try {
                     return Long.parseLong(id.toString());
@@ -77,6 +82,22 @@ public class AuditInterceptor implements HandlerInterceptor {
             }
         }
         return null;
+    }
+
+    /** result 와 (있다면) reason 을 유효한 JSON 메타데이터로 직렬화. */
+    private String buildMetadata(String result, String reason) {
+        StringBuilder sb = new StringBuilder("{\"result\":\"").append(escapeJson(result)).append("\"");
+        if (reason != null && !reason.isBlank()) {
+            sb.append(",\"reason\":\"").append(escapeJson(reason)).append("\"");
+        }
+        return sb.append("}").toString();
+    }
+
+    private String escapeJson(String s) {
+        return s.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\n", " ")
+                .replace("\r", " ");
     }
 
     private String resolveIp(HttpServletRequest request) {
