@@ -34,22 +34,7 @@ jobs:
           name: backend-test-report
           path: build/reports/tests/test
 
-  landing:
-    name: Landing (Next.js build)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: landing
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-          cache-dependency-path: landing/package-lock.json
-      - run: npm ci
-      - run: npm run build
-
+  # admin 은 lockfile 이 이 저장소에 함께 관리되어 여기서 빌드 검증한다.
   admin:
     name: Admin (Next.js build)
     runs-on: ubuntu-latest
@@ -66,19 +51,6 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-  mobile:
-    name: Mobile (typecheck · web export)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: mobile
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-          cache-dependency-path: mobile/package-lock.json
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npx expo export --platform web
+  # landing·mobile 잡은 제거했다.
+  # 이 저장소엔 두 앱의 lockfile 이 추적되지 않아(부분 스냅샷) cache/npm ci 가 항상 실패했고,
+  # 실제 검증·배포는 각 정본 저장소(MediView-landing[Vercel], MediView-Mobile[자체 테스트])가 담당한다.
