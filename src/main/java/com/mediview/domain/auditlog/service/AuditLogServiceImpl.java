@@ -19,7 +19,7 @@ public class AuditLogServiceImpl implements AuditLogService {
     @Override
     @Transactional
     public void log(Long actorId, String action, String targetType, Long targetId,
-                    String ip, String userAgent, String metadataJson) {
+                    String ip, String userAgent, String metadataJson, String reason) {
         AuditLog auditLog = AuditLog.builder()
                 .actorId(actorId)
                 .action(action)
@@ -28,6 +28,7 @@ public class AuditLogServiceImpl implements AuditLogService {
                 .ip(ip)
                 .userAgent(userAgent)
                 .metadataJson(metadataJson)
+                .reason(reason)
                 .build();
         auditLogRepository.save(auditLog);
     }
@@ -48,6 +49,7 @@ public class AuditLogServiceImpl implements AuditLogService {
                 .targetId(log.getTargetId())
                 .ip(log.getIp())
                 .metadataJson(log.getMetadataJson())
+                .reason(log.getReason())
                 .createdAt(log.getCreatedAt())
                 .build();
     }

@@ -16,5 +16,6 @@ public class AuditLogResponse {
     private Long targetId;
     private String ip;
     private String metadataJson;
+    private String reason;
     private LocalDateTime createdAt;
 }

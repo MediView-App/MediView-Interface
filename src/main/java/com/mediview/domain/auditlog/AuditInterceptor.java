@@ -48,9 +48,10 @@ public class AuditInterceptor implements HandlerInterceptor {
                     ? "SUCCESS"
                     : "FAILURE(status=" + response.getStatus() + ")";
 
-            // 반려/정지 등 되돌리기 어려운 조치의 사유(reason 파라미터)를 감사 메타데이터에 남긴다.
-            String metadata = buildMetadata(result, request.getParameter("reason"));
-            auditLogService.log(actorId, audited.action(), audited.targetType(), targetId, ip, userAgent, metadata);
+            // 반려/정지 등 되돌리기 어려운 조치의 사유(reason 파라미터)를 감사 로그의 전용 컬럼에 남긴다.
+            String reason = request.getParameter("reason");
+            String metadata = buildMetadata(result);
+            auditLogService.log(actorId, audited.action(), audited.targetType(), targetId, ip, userAgent, metadata, reason);
         } catch (Exception e) {
             // 감사 로그 적재 실패가 응답을 깨뜨리지 않도록 한다.
             log.error("Failed to write audit log for action={}: {}", audited.action(), e.getMessage());
@@ -84,13 +85,9 @@ public class AuditInterceptor implements HandlerInterceptor {
         return null;
     }
 
-    /** result 와 (있다면) reason 을 유효한 JSON 메타데이터로 직렬화. */
-    private String buildMetadata(String result, String reason) {
-        StringBuilder sb = new StringBuilder("{\"result\":\"").append(escapeJson(result)).append("\"");
-        if (reason != null && !reason.isBlank()) {
-            sb.append(",\"reason\":\"").append(escapeJson(reason)).append("\"");
-        }
-        return sb.append("}").toString();
+    /** result 를 유효한 JSON 메타데이터로 직렬화(사유는 별도 컬럼에 저장). */
+    private String buildMetadata(String result) {
+        return "{\"result\":\"" + escapeJson(result) + "\"}";
     }
 
     private String escapeJson(String s) {

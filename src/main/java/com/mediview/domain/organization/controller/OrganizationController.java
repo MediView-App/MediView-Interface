@@ -95,18 +95,22 @@ public class OrganizationController {
     }
 
     @PostMapping("/{id}/reject")
-    @Operation(summary = "Reject organization")
+    @Operation(summary = "Reject organization", description = "reason(사유)은 감사 로그에 기록된다")
     @PreAuthorize("hasAuthority('" + Permissions.ORG_APPROVE + "')")
     @Audited(action = "REJECT_ORGANIZATION", targetType = "Organization")
-    public ResponseEntity<ApiResponse<OrganizationResponse>> reject(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<OrganizationResponse>> reject(
+            @PathVariable Long id,
+            @RequestParam(required = false) String reason) {
         return ok(organizationService.rejectOrganization(id), "Organization rejected");
     }
 
     @PostMapping("/{id}/suspend")
-    @Operation(summary = "Suspend organization")
+    @Operation(summary = "Suspend organization", description = "reason(사유)은 감사 로그에 기록된다")
     @PreAuthorize("hasAuthority('" + Permissions.ORG_APPROVE + "')")
     @Audited(action = "SUSPEND_ORGANIZATION", targetType = "Organization")
-    public ResponseEntity<ApiResponse<OrganizationResponse>> suspend(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<OrganizationResponse>> suspend(
+            @PathVariable Long id,
+            @RequestParam(required = false) String reason) {
         return ok(organizationService.suspendOrganization(id), "Organization suspended");
     }
 
@@ -121,10 +125,12 @@ public class OrganizationController {
     }
 
     @PostMapping("/doctors/{profileId}/reject")
-    @Operation(summary = "Reject doctor verification")
+    @Operation(summary = "Reject doctor verification", description = "reason(사유)은 감사 로그에 기록된다")
     @PreAuthorize("hasAuthority('" + Permissions.ORG_APPROVE + "')")
     @Audited(action = "REJECT_DOCTOR", targetType = "DoctorProfile")
-    public ResponseEntity<ApiResponse<DoctorProfileResponse>> rejectDoctor(@PathVariable Long profileId) {
+    public ResponseEntity<ApiResponse<DoctorProfileResponse>> rejectDoctor(
+            @PathVariable Long profileId,
+            @RequestParam(required = false) String reason) {
         DoctorProfileResponse result = organizationService.rejectDoctor(profileId);
         return ResponseEntity.ok(ApiResponse.<DoctorProfileResponse>builder()
                 .statusCode(HttpStatus.OK.value()).message("Doctor rejected").data(result).build());
